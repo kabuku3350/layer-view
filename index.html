@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>レイヤー騰落率</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500&family=Inter:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141414);--sf:light-dark(#ffffff,#141414);--ink:light-dark(#111111,#eeeeee);--mu:light-dark(#6b6b6b,#a3a3a3);--ln:light-dark(#e3e3e3,#333333);--band:light-dark(#f3f3f3,#222222);--ac:light-dark(#111111,#eeeeee);
+--r1:light-dark(#fde7e7,#4a2226);--r2:light-dark(#f7b8b8,#7d2a2f);--r3:#e24b4a;--r4:#a01f1f;--b1:light-dark(#e3eefa,#1c3550);--b2:light-dark(#aecdf0,#23507e);--b3:#378add;--b4:#145a9c;
+--t1:light-dark(#7a1f1f,#ffd0d0);--t2:light-dark(#0c447c,#d3e6ff);--ly:light-dark(#ececec,#2a2a2a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,"Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.w{max-width:1400px;margin:0 auto;padding:0 12px 60px}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:18px 0 10px}
+h1{margin:0;font:500 clamp(28px,7vw,44px)/1.05 "Space Grotesk","Noto Sans JP",sans-serif;letter-spacing:-.01em}
+.asof{color:var(--mu);font-size:13px;margin-top:6px}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:40px;padding:6px 14px;border-radius:10px;border:1px solid var(--ln);background:var(--sf)}
+.btn.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:12px;color:var(--mu);padding-bottom:8px}
+.sw{display:inline-flex;gap:2px}.sw i{width:16px;height:12px;border-radius:3px;display:inline-block}
+.note{font-size:12px;color:var(--mu)}
+</style>
+<div class="w">
+<header>
+  <div><h1>レイヤー騰落率</h1><div class="asof" id="asof">データを読み込み中…</div></div>
+  <div class="tools"><button class="btn" id="lonly-btn" aria-pressed="false">レイヤーだけ</button><button class="btn" id="lock-btn" title="この端末に覚えたパスコードを消す">ロック</button></div>
+</header>
+<div class="legend">
+  <span>上昇</span><span class="sw"><i style="background:var(--r1)"></i><i style="background:var(--r2)"></i><i style="background:var(--r3)"></i><i style="background:var(--r4)"></i></span>
+  <span>下落</span><span class="sw"><i style="background:var(--b1)"></i><i style="background:var(--b2)"></i><i style="background:var(--b3)"></i><i style="background:var(--b4)"></i></span>
+  <span>濃さの区切り：1日 1・3・5%，5日 2・5・8%，20日 3・8・15%</span>
+  <span>平均は 単純平均（時価総額の加重平均）</span>
+  <span><span class="mk mk-P">P</span>プライム <span class="mk mk-S">S</span>スタンダード <span class="mk mk-G">G</span>グロース</span>
+</div>
+<div id="msg" class="note" role="status"></div>
+
+<style>
+.row{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,var(--cw,64px));gap:3px;align-items:center}
+.hd{position:sticky;top:0;z-index:3;background:var(--bg);padding:6px 0 4px;font-size:12px;color:var(--mu);text-align:center}
+.hd span:first-child{text-align:left}
+.c{border-radius:5px;padding:4px 0;text-align:center;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;background:var(--band);color:var(--mu)}
+.c small{display:block;font-size:10.5px;opacity:.85;line-height:1.1}
+.l1{background:var(--r1);color:var(--t1)}.l2{background:var(--r2);color:var(--t1)}.l3{background:var(--r3);color:#fff;font-weight:600}.l4{background:var(--r4);color:#fff;font-weight:600}
+.m1{background:var(--b1);color:var(--t2)}.m2{background:var(--b2);color:var(--t2)}.m3{background:var(--b3);color:#fff;font-weight:600}.m4{background:var(--b4);color:#fff;font-weight:600}
+.sum{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:8px 10px;margin-bottom:14px;max-width:640px}
+.sum .row{padding:3px 0}
+.sum a{color:inherit;text-decoration:none;font-weight:600}
+.sum a:hover{text-decoration:underline}
+</style>
+<section class="sum" id="sum-box" aria-label="テーマごとの平均">
+  <div class="row hd" style="position:static;background:none"><span>テーマ</span><span>1日</span><span>5日</span><span>20日</span></div>
+  <div id="sum"></div>
+</section>
+
+<style>
+#secs{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){#secs{grid-template-columns:repeat(auto-fill,minmax(420px,1fr));align-items:start;column-gap:32px}}
+.sec{padding:0 0 10px}
+.sh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:14px 0 6px;border-bottom:3px solid var(--ink)}
+/*h2*/.sh h2{margin:0;font:600 24px/1.2 "Space Grotesk","Noto Sans JP",sans-serif}
+.sh button{background:none;border:0;color:var(--mu);font-size:13px;min-height:32px}
+details.info{font-size:13px;color:var(--mu);padding:4px 0}
+details.info summary{cursor:pointer;min-height:28px;display:flex;align-items:center}
+details.info p{margin:4px 0}
+.lay{margin-top:8px}
+.lay{border-top:1px solid var(--ln);padding-top:8px}
+.lay>.row.avg{background:var(--ly);border-radius:8px;padding:6px 6px}
+.lay>.row.avg .nm small{color:var(--mu)}
+.lay .st{margin-left:10px}
+.lay>details.info{margin-left:10px}
+.lay>.row.avg .nm b{font-size:13.5px}
+.lay.shut{margin-top:4px;padding-top:4px}
+#lonly-btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.lay .c{font-size:12px}
+.st{padding:2px 4px;border-radius:6px}
+.st:hover{background:var(--band)}
+.nm{min-width:0;cursor:pointer}
+.nm b{display:block;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm small{display:block;color:var(--mu);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{color:var(--ink);font-weight:600}
+.mk{display:inline-block;min-width:1.5em;text-align:center;font-size:10.5px;font-weight:600;line-height:1.45;border-radius:4px;margin-right:4px;color:var(--mu);border:1px solid var(--ln);vertical-align:1px}
+.det{font-size:12.5px;color:var(--mu);padding:2px 6px 8px;line-height:1.5}
+.det b{color:var(--ink);font-weight:600}
+.ed{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0}
+.ed button{min-height:36px;padding:4px 10px;border-radius:8px;border:1px solid var(--ln);background:var(--sf);font-size:13px}
+.ed button.del{color:#c0263a}
+.empty{color:var(--mu);font-size:13px;padding:6px 4px}
+</style>
+<div id="secs"></div>
+<div class="ed" id="add-sec-box" hidden style="margin-top:12px"><button id="add-sec">＋ セクターを追加</button></div>
+
+<style>
+#sheet{position:fixed;inset:auto 0 0 0;z-index:20;background:var(--sf);border-top:2px solid var(--ink);box-shadow:0 -6px 24px rgba(0,0,0,.18);padding:14px 14px max(14px,env(safe-area-inset-bottom));max-height:80vh;overflow:auto}
+#sheet[hidden]{display:none}
+#sheet h3{margin:0 0 8px;font-size:17px}
+#sheet label{display:block;font-size:13px;color:var(--mu);margin:8px 0 2px}
+#sheet input,#sheet select,#sheet textarea{width:100%;font-size:16px;padding:9px 10px;border-radius:9px;border:1px solid var(--ln);background:var(--bg);color:var(--ink)}
+#sheet .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+#sheet .acts button{min-height:44px;padding:6px 16px;border-radius:10px;border:1px solid var(--ln);background:var(--sf)}
+#sheet .acts .go{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.sug{display:grid;gap:2px;margin-top:4px}
+.sug button{text-align:left;min-height:40px;padding:6px 10px;border-radius:8px;border:1px solid var(--ln);background:var(--bg)}
+.err{color:#c0263a;font-size:13px;margin-top:6px}
+.hist{display:grid;gap:6px}
+.hist div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13px;border-bottom:1px solid var(--ln);padding:6px 0}
+.hist small{color:var(--mu);display:block}
+</style>
+<div id="sheet" hidden role="dialog" aria-modal="false"></div>
+<style>
+#lock{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
+#lock[hidden]{display:none}
+#lock form{width:100%;max-width:340px;display:grid;gap:10px}
+#lock h2{margin:0;font:600 24px/1.2 "Space Grotesk","Noto Sans JP",sans-serif}
+#lock input[type=password]{width:100%;font-size:17px;padding:11px 12px;border-radius:10px;border:1px solid var(--ln);background:var(--bg);color:var(--ink)}
+#lock label{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mu)}
+#lock button{min-height:46px;border-radius:10px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:600}
+#lock .err{min-height:1.4em}
+</style>
+<div id="lock"><form id="lock-form" autocomplete="off">
+  <h2>レイヤー騰落率</h2>
+  <div class="note" id="lock-note">パスコードを入れてください</div>
+  <input type="password" id="pw" aria-label="パスコード" autocomplete="current-password" enterkeyhint="go">
+  <label><input type="checkbox" id="remember" checked> この端末で覚える</label>
+  <button type="submit" id="pw-go">開く</button>
+  <div class="err" id="pw-err" role="alert"></div>
+</form></div>
+<p class="note" style="margin-top:18px">騰落率は J-Quants の調整後終値から計算（個人用）。テーマ・レイヤーの変更は Claude とのチャットで行う。業績・PER・役割などの「図の情報」は各テーマの元の図の時点の内容。投資助言ではありません。</p>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const TH={1:[1,3,5],5:[2,5,8],20:[3,8,15]};
+const P=[1,5,20];
+let db=null,secs=[],prices={},pAsof='',master={},edit=false,open=new Set(),fold=new Set(),lonly=false,lopen=new Set();
+try{lonly=localStorage.getItem('lr-lonly')==='1'}catch(e){}
+try{fold=new Set(JSON.parse(localStorage.getItem('lr-fold')||'[]'))}catch(e){}
+
+const lvl=(v,p)=>{if(v==null||isNaN(v))return'';const a=Math.abs(v),t=TH[p];const n=a>=t[2]?4:a>=t[1]?3:a>=t[0]?2:1;return(v>=0?'l':'m')+n};
+const f1=v=>v==null||isNaN(v)?'—':(v>0?'+':v<0?'−':'±')+Math.abs(v).toFixed(1);
+const cell=(v,p)=>`<span class="c ${lvl(v,p)}">${f1(v)}</span>`;
+const cell2=(a,p)=>`<span class="c ${lvl(a.s,p)}">${f1(a.s)}<small>（${f1(a.w)}）</small></span>`;
+const pr=code=>prices[code];
+function avg(stocks,i){
+  let s=0,n=0,ws=0,wv=0;const seen=new Set();
+  for(const st of stocks){if(seen.has(st.code))continue;seen.add(st.code);const p=pr(st.code);if(!p||p[i]==null)continue;s+=p[i];n++;if(p[4]){ws+=p[4];wv+=p[4]*p[i]}}
+  return{s:n?s/n:null,w:ws?wv/ws:null,n};
+}
+const allStocks=sec=>sec.layers.flatMap(l=>l.stocks);
+
+function render(){
+  $('#sum').innerHTML=secs.map(s=>{const st=allStocks(s);return`<div class="row"><span><a href="#s-${esc(s.id)}">${esc(s.name)}</a></span>${P.map((p,k)=>cell2(avg(st,k+1),p)).join('')}</div>`}).join('')||'<div class="empty">テーマがありません</div>';
+  $('#secs').innerHTML=secs.map(secHTML).join('');
+  $('#sum-box').hidden=lonly;
+  $('#add-sec-box').hidden=!edit;
+  fit();
+}
+function fit(){for(const b of document.querySelectorAll('.nm b')){b.style.fontSize='';let f=parseFloat(getComputedStyle(b).fontSize);while(b.scrollWidth>b.clientWidth+1&&f>10.5){f-=0.5;b.style.fontSize=f+'px'}}}
+addEventListener('resize',()=>{clearTimeout(fit.t);fit.t=setTimeout(fit,150)});
+function secHTML(s){
+  const st=allStocks(s),f=lonly||fold.has(s.id),info=s.info||{};
+  const codes=new Set(st.map(x=>x.code));
+  return`<section class="sec${f?' folded':''}" id="s-${esc(s.id)}">
+  <div class="sh"><h2>${esc(s.name)}</h2>${lonly?`<span class="note">${s.layers.length}レイヤー・${codes.size}銘柄</span>`:`<button data-a="fold" data-s="${esc(s.id)}" aria-expanded="${!f}">${s.layers.length}レイヤー・${codes.size}銘柄 ${f?'▸ 銘柄を開く':'▾ 銘柄を畳む'}</button>`}</div>
+  ${edit?`<div class="ed"><button data-a="ren-sec" data-s="${esc(s.id)}">名前を変える</button><button data-a="up-sec" data-s="${esc(s.id)}">↑</button><button data-a="dn-sec" data-s="${esc(s.id)}">↓</button><button data-a="add-lay" data-s="${esc(s.id)}">＋ レイヤー</button><button class="del" data-a="del-sec" data-s="${esc(s.id)}">削除</button></div>`:''}
+  ${`${!f&&(info.summary||info.notes||info.source)?`<details class="info"><summary>図の情報${info.asof?`（${esc(info.asof)}時点）`:''}</summary>${info.summary?`<p>${esc(info.summary)}</p>`:''}${info.notes?`<p>${esc(info.notes)}</p>`:''}${info.source?`<p>出典：${esc(info.source)}</p>`:''}</details>`:''}
+  <div class="row hd"><span>平均＝単純（加重）</span><span>1日</span><span>5日</span><span>20日</span></div>
+  <div class="row" style="padding:6px 4px;border-bottom:2px solid var(--ink)"><span class="nm"><b>${esc(s.name)} 全体</b><small>テーマの平均</small></span>${P.map((p,k)=>cell2(avg(st,k+1),p)).join('')}</div>
+  ${s.layers.map((l,li)=>layHTML(s,l,li,f)).join('')||'<div class="empty">レイヤーがありません</div>'}`}
+  </section>`;
+}
+function layHTML(s,l,li,f){
+  const i=l.info||{},has=i.desc||i.revenue||i.metric,lk=`${s.id}/${li}`,show=edit||!f||lopen.has(lk);
+  const nmAttr=f&&!edit?` data-a="ltog" data-k="${esc(lk)}" role="button" tabindex="0" aria-expanded="${show}"`:'';
+  return`<div class="lay${show?'':' shut'}">
+  <div class="row avg"><span class="nm"${nmAttr}><b>${esc(l.name)}</b><small>${l.stocks.length}銘柄${f&&!edit?(show?' ▾':' ▸'):''}</small></span>${P.map((p,k)=>cell2(avg(l.stocks,k+1),p)).join('')}</div>
+  ${show&&has?`<details class="info"><summary>${i.revenue?'収益源・見る指標':'レイヤーの説明'}</summary>${i.desc?`<p>${esc(i.desc)}</p>`:''}${i.revenue?`<p>収益源：${esc(i.revenue)}</p>`:''}${i.metric?`<p>見る指標：${esc(i.metric)}</p>`:''}</details>`:''}
+  ${edit?`<div class="ed"><button data-a="ren-lay" data-s="${esc(s.id)}" data-l="${li}">名前を変える</button><button data-a="up-lay" data-s="${esc(s.id)}" data-l="${li}">↑</button><button data-a="dn-lay" data-s="${esc(s.id)}" data-l="${li}">↓</button><button data-a="add-st" data-s="${esc(s.id)}" data-l="${li}">＋ 銘柄</button><button class="del" data-a="del-lay" data-s="${esc(s.id)}" data-l="${li}">削除</button></div>`:''}
+  ${show?l.stocks.map((st,si)=>stHTML(s,li,st,si)).join(''):''}
+  </div>`;
+}
+function stHTML(s,li,st,si){
+  const p=pr(st.code),key=`${s.id}/${li}/${si}`,o=open.has(key);
+  const nm=st.short||st.name;
+  return`<div class="row st"><span class="nm" data-a="tog" data-k="${esc(key)}" role="button" tabindex="0" aria-expanded="${o}"><b>${esc(nm)}</b><small>${p&&p[5]?`<span class="mk mk-${esc(p[5])}">${esc(p[5])}</span>`:''}${esc(st.code)}${st.tag?` ・ <span class="tag">${esc(st.tag)}</span>`:''}${p?'':' ・ 次の更新から'}</small></span>${P.map((pp,k)=>cell(p?p[k+1]:null,pp)).join('')}</div>
+  ${o?`<div class="det">${st.short?`<b>${esc(st.name)}</b>　`:''}${st.role?esc(st.role):''}${st.detail?`<br>${esc(st.detail)}`:''}${p?`<br>終値 ${p[0].toLocaleString('ja-JP')}円${p[4]?`，時価総額 ${Math.round(p[4]).toLocaleString('ja-JP')}億円`:''}`:''}
+  ${edit?`<div class="ed"><button data-a="ed-st" data-s="${esc(s.id)}" data-l="${li}" data-i="${si}">名前・役割・移動</button><button data-a="up-st" data-s="${esc(s.id)}" data-l="${li}" data-i="${si}">↑</button><button data-a="dn-st" data-s="${esc(s.id)}" data-l="${li}" data-i="${si}">↓</button><button class="del" data-a="del-st" data-s="${esc(s.id)}" data-l="${li}" data-i="${si}">削除</button></div>`:''}</div>`:''}`;
+}
+
+/* ---------- 書き込みと履歴 ---------- */
+const strip=s=>{const c=structuredClone(s);delete c.id;return c};
+const findSec=id=>secs.find(s=>s.id===id);
+let busy=false;
+async function save(id,after,summary){
+  if(!db){say('保存できません（ページのデータに接続できていません）');return false}
+  if(busy)return false;busy=true;
+  const cur=findSec(id),before=cur?strip(cur):null;
+  try{
+    if(after)await db.doc('sectors/'+id).set(after);else await db.doc('sectors/'+id).delete();
+    await db.collection('history').add({at:new Date().toISOString(),by:'ページ',sector:id,summary,before,after:after||null});
+    await saveCodes(id,after);
+    say(summary);return true;
+  }catch(e){say('保存に失敗しました：'+(e&&e.code||e));return false}finally{busy=false}
+}
+async function saveCodes(id,after){
+  const list=secs.filter(s=>s.id!==id).map(strip);if(after)list.push(after);
+  const codes=[...new Set(list.flatMap(s=>s.layers.flatMap(l=>l.stocks.map(x=>x.code))))].sort();
+  try{await db.doc('meta/codes').set({codes,at:new Date().toISOString()})}catch(e){}
+}
+function say(t){$('#msg').textContent=t||''}
+const canon=v=>Array.isArray(v)?'['+v.map(canon).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}':JSON.stringify(v??null);
+const same=(a,b)=>canon(a)===canon(b);
+
+async function undo(h){
+  const cur=findSec(h.sector),now=cur?strip(cur):null;
+  if(!same(now,h.after)){say('このあとに同じテーマが変更されているので，この変更は取り消せません');return}
+  if(busy)return;busy=true;
+  try{
+    if(h.before)await db.doc('sectors/'+h.sector).set(h.before);else await db.doc('sectors/'+h.sector).delete();
+    await db.doc('history/'+h.id).update({undone:true});
+    await saveCodes(h.sector,h.before);
+    await db.collection('history').add({at:new Date().toISOString(),by:'ページ',sector:h.sector,summary:'取り消し：'+h.summary,before:h.after,after:h.before||null});
+    say('取り消しました：'+h.summary);closeSheet();
+  }catch(e){say('取り消しに失敗しました：'+(e&&e.code||e))}finally{busy=false}
+}
+
+/* ---------- シート（入力欄） ---------- */
+function openSheet(html,onOk){
+  const sh=$('#sheet');sh.innerHTML=html+`<div class="err" id="sh-err"></div><div class="acts"><button id="sh-x">やめる</button>${onOk?'<button class="go" id="sh-ok">決定</button>':''}</div>`;
+  sh.hidden=false;$('#sh-x').onclick=closeSheet;
+  if(onOk)$('#sh-ok').onclick=async()=>{const r=await onOk();if(r===true)closeSheet();else if(r)$('#sh-err').textContent=r};
+  const f=sh.querySelector('input,select');if(f)f.focus();
+}
+function closeSheet(){$('#sheet').hidden=true;$('#sheet').innerHTML=''}
+const val=id=>($('#'+id)?.value||'').trim();
+
+function search(q){
+  q=q.trim();if(!q)return[];const out=[];const qu=q.toUpperCase();
+  for(const[c,n]of Object.entries(master)){if(c===qu||c.startsWith(qu)||n.includes(q))out.push([c,n]);if(out.length>=8)break}
+  out.sort((a,b)=>(b[0]===qu)-(a[0]===qu));return out;
+}
+function addStock(s,li){
+  const sec=findSec(s);
+  openSheet(`<h3>${esc(sec.layers[li].name)} に銘柄を追加</h3>
+  <label for="q">コードか銘柄名</label><input id="q" autocomplete="off" placeholder="6920 または レーザー">
+  <div class="sug" id="sug"></div>
+  <label for="nm">表示名（略称。空なら正式名）</label><input id="nm">
+  <label for="rl">役割（任意）</label><input id="rl">`,()=>{
+    const code=val('q').toUpperCase();
+    if(!/^[0-9][0-9A-Z]{3}$/.test(code))return'4桁のコードを入れるか，候補から選んでください';
+    const name=master[code];if(Object.keys(master).length&&!name)return'そのコードの銘柄が見つかりません';
+    const after=strip(sec),L=after.layers[li];
+    if(L.stocks.some(x=>x.code===code))return'このレイヤーにはもう入っています';
+    const st={code,name:name||code};const nm=val('nm'),rl=val('rl');if(nm&&nm!==st.name)st.short=nm;if(rl)st.role=rl;
+    L.stocks.push(st);
+    return save(s,after,`${sec.name}／${L.name} に ${code} ${st.name} を追加`);
+  });
+  const q=$('#q');q.oninput=()=>{const r=search(q.value);$('#sug').innerHTML=r.map(([c,n])=>`<button data-c="${esc(c)}">${esc(c)}　${esc(n)}</button>`).join('')};
+  $('#sug').onclick=e=>{const b=e.target.closest('button');if(b){q.value=b.dataset.c;$('#sug').innerHTML=`<div class="note">${esc(b.dataset.c)}　${esc(master[b.dataset.c]||'')}</div>`}};
+}
+function editStock(s,li,si){
+  const sec=findSec(s),st=sec.layers[li].stocks[si];
+  openSheet(`<h3>${esc(st.code)} ${esc(st.name)}</h3>
+  <label for="nm">表示名（略称。空なら正式名）</label><input id="nm" value="${esc(st.short||'')}">
+  <label for="rl">役割</label><input id="rl" value="${esc(st.role||'')}">
+  <label for="mv">レイヤー</label><select id="mv">${sec.layers.map((l,i)=>`<option value="${i}" ${i===li?'selected':''}>${esc(l.name)}</option>`).join('')}</select>`,()=>{
+    const after=strip(sec),x=after.layers[li].stocks[si],nm=val('nm'),rl=val('rl'),to=+$('#mv').value;
+    if(nm&&nm!==x.name)x.short=nm;else delete x.short;
+    if(rl)x.role=rl;else delete x.role;
+    if(to!==li){if(after.layers[to].stocks.some(y=>y.code===x.code))return'移動先のレイヤーにはもう入っています';after.layers[li].stocks.splice(si,1);after.layers[to].stocks.push(x)}
+    return save(s,after,`${sec.name}：${x.code} ${x.name} を${to!==li?`「${after.layers[to].name}」へ移動`:'編集'}`);
+  });
+}
+function nameSheet(title,cur,fn){openSheet(`<h3>${esc(title)}</h3><label for="nm">名前</label><input id="nm" value="${esc(cur||'')}">`,()=>{const v=val('nm');if(!v)return'名前を入れてください';return fn(v)})}
+function confirmSheet(title,fn){openSheet(`<h3>${esc(title)}</h3><p class="note">変更履歴から取り消せます。</p>`,fn)}
+const move=(a,i,d)=>{const j=i+d;if(j<0||j>=a.length)return false;[a[i],a[j]]=[a[j],a[i]];return true};
+
+async function act(b){
+  const a=b.dataset.a,s=b.dataset.s,li=+b.dataset.l,si=+b.dataset.i,sec=s?findSec(s):null;
+  if(a==='ltog'){const k=b.dataset.k;lopen.has(k)?lopen.delete(k):lopen.add(k);render();return}
+  if(a==='tog'){const k=b.dataset.k;open.has(k)?open.delete(k):open.add(k);render();return}
+  if(a==='fold'){fold.has(s)?fold.delete(s):fold.add(s);for(const k of [...lopen])if(k.startsWith(s+'/'))lopen.delete(k);try{localStorage.setItem('lr-fold',JSON.stringify([...fold]))}catch(e){}render();return}
+  if(!sec&&a!=='add-sec')return;
+  const after=sec?strip(sec):null;
+  switch(a){
+    case 'ren-sec':return nameSheet('テーマの名前',sec.name,v=>{after.name=v;return save(s,after,`テーマ名「${sec.name}」→「${v}」`)});
+    case 'del-sec':return confirmSheet(`テーマ「${sec.name}」を削除しますか？`,()=>save(s,null,`テーマ「${sec.name}」を削除`));
+    case 'up-sec':case 'dn-sec':{const i=secs.indexOf(sec),j=i+(a==='up-sec'?-1:1);if(j<0||j>=secs.length)return;const o=secs[j];
+      if(busy)return;const A=strip(sec),B=strip(o);[A.order,B.order]=[o.order,sec.order];if(A.order===B.order)A.order+=a==='up-sec'?-1:1;
+      await save(o.id,B,`並べ替え：${o.name}`);await save(s,A,`テーマ「${sec.name}」を${a==='up-sec'?'上':'下'}へ`);return}
+    case 'add-lay':return nameSheet('レイヤーを追加','',v=>{after.layers.push({id:'l'+Date.now().toString(36),name:v,info:{},stocks:[]});return save(s,after,`${sec.name} にレイヤー「${v}」を追加`)});
+    case 'ren-lay':return nameSheet('レイヤーの名前',sec.layers[li].name,v=>{after.layers[li].name=v;return save(s,after,`${sec.name}：レイヤー名「${sec.layers[li].name}」→「${v}」`)});
+    case 'del-lay':{const L=sec.layers[li];return confirmSheet(L.stocks.length?`レイヤー「${L.name}」には${L.stocks.length}銘柄あります。銘柄ごと削除しますか？`:`レイヤー「${L.name}」を削除しますか？`,()=>{after.layers.splice(li,1);return save(s,after,`${sec.name}：レイヤー「${L.name}」を削除`)})}
+    case 'up-lay':case 'dn-lay':if(move(after.layers,li,a==='up-lay'?-1:1))await save(s,after,`${sec.name}：レイヤー「${sec.layers[li].name}」を${a==='up-lay'?'上':'下'}へ`);return;
+    case 'add-st':return addStock(s,li);
+    case 'ed-st':return editStock(s,li,si);
+    case 'up-st':case 'dn-st':if(move(after.layers[li].stocks,si,a==='up-st'?-1:1)){open.clear();await save(s,after,`${sec.name}：${sec.layers[li].stocks[si].code} を${a==='up-st'?'上':'下'}へ`)}return;
+    case 'del-st':{const x=sec.layers[li].stocks[si];return confirmSheet(`${x.code} ${x.name} を「${sec.layers[li].name}」から削除しますか？`,()=>{after.layers[li].stocks.splice(si,1);open.clear();return save(s,after,`${sec.name}／${sec.layers[li].name} から ${x.code} ${x.name} を削除`)})}
+  }
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)act(b)});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-a=tog],[data-a=ltog]')){e.preventDefault();act(e.target)}if(e.key==='Escape')closeSheet()});
+function setL(v){lonly=v;lopen.clear();try{localStorage.setItem('lr-lonly',v?'1':'0')}catch(e){}const b=$('#lonly-btn');b.classList.toggle('on',v);b.setAttribute('aria-pressed',v);b.textContent=v?'銘柄も表示':'レイヤーだけ';}
+setL(lonly);
+$('#lonly-btn').onclick=()=>{setL(!lonly);render()};
+
+/* ---------- 暗号化したデータを開く ---------- */
+const enc=new TextEncoder();
+const b64d=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+const b64e=u=>btoa(String.fromCharCode(...u));
+let D=null,K=null;
+async function unwrapPriv(pw){
+  const base=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);
+  const wk=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b64d(K.salt),iterations:K.iter},base,{name:'AES-GCM',length:256},false,['decrypt']);
+  return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(K.iv),additionalData:enc.encode('layer-view-key')},wk,b64d(K.wrapped)));
+}
+async function decrypt(pkcs8,d){
+  const pk=await crypto.subtle.importKey('pkcs8',pkcs8,{name:'RSA-OAEP',hash:'SHA-256'},false,['decrypt']);
+  const dk=await crypto.subtle.decrypt({name:'RSA-OAEP'},pk,b64d(d.ek));
+  const k=await crypto.subtle.importKey('raw',dk,'AES-GCM',false,['decrypt']);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(d.iv),additionalData:enc.encode(d.aad)},k,b64d(d.ct));
+  const st=new Blob([pt]).stream().pipeThrough(new DecompressionStream('deflate'));
+  return JSON.parse(await new Response(st).text());
+}
+function show(x){
+  secs=x.sectors;prices=x.prices;pAsof=x.asof;const b=x.base||{};
+  $('#asof').textContent=`${x.asof} の引けまで（J-Quants）・1日は${b.d1}比，5日は${b.d5}比，20日は${b.d20}比`;
+  $('#lock').hidden=true;render();
+}
+const getSaved=()=>{try{return JSON.parse(localStorage.getItem('lr-key')||'null')}catch(e){return null}};
+const forget=()=>{try{localStorage.removeItem('lr-key')}catch(e){}};
+$('#lock-btn').onclick=()=>{forget();location.reload()};
+$('#lock-form').onsubmit=async e=>{
+  e.preventDefault();const pw=$('#pw').value;if(!pw||!D)return;
+  $('#pw-go').disabled=true;$('#pw-err').textContent='確認しています…';
+  try{
+    let pk;try{pk=await unwrapPriv(pw)}catch(e){$('#pw-err').textContent='パスコードが違います';return}
+    const x=await decrypt(pk,D);
+    if($('#remember').checked){try{localStorage.setItem('lr-key',JSON.stringify({pub:K.pub,k:b64e(pk)}))}catch(e){}}
+    $('#pw').value='';$('#pw-err').textContent='';show(x);
+  }catch(err){$('#pw-err').textContent='データを開けませんでした。少し待ってから開き直してください'}
+  finally{$('#pw-go').disabled=false}
+};
+(async()=>{
+  try{const t='?t='+Date.now();const[r1,r2]=await Promise.all([fetch('data.json'+t,{cache:'no-store'}),fetch('key.json'+t,{cache:'no-store'})]);if(!r1.ok||!r2.ok)throw 0;D=await r1.json();K=await r2.json()}
+  catch(e){$('#lock-note').textContent='データを読み込めませんでした。少し待ってから開き直してください';return}
+  if(!window.DecompressionStream){$('#lock-note').textContent='このブラウザでは開けません（iOS 16.4以降，最近のChrome・Safariで開いてください）';return}
+  const s=getSaved();
+  if(s&&s.pub===K.pub){try{show(await decrypt(b64d(s.k),D));return}catch(e){forget()}}
+  $('#asof').textContent='';$('#pw').focus();
+})();
+}
+</script>
+</body>
+</html>

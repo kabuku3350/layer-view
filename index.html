@@ -95,6 +95,12 @@ details.info p{margin:4px 0}
 .mk{display:inline-block;min-width:1.5em;text-align:center;font-size:10.5px;font-weight:600;line-height:1.45;border-radius:4px;margin-right:4px;color:var(--mu);border:1px solid var(--ln);vertical-align:1px}
 .det{font-size:12.5px;color:var(--mu);padding:2px 6px 8px;line-height:1.5}
 .det b{color:var(--ink);font-weight:600}
+.chart{margin:4px 0 6px;max-width:560px}
+.chart svg{display:block;width:100%;height:auto}
+.chart .lg{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--mu);margin-top:2px;align-items:center}
+.chart .lg i{display:inline-block;width:14px;height:2px;vertical-align:middle;margin-right:3px}
+.chart .lg a{margin-left:auto;color:var(--ink)}
+.nochart{font-size:12px;color:var(--mu);margin:2px 0 6px}
 .ed{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0}
 .ed button{min-height:36px;padding:4px 10px;border-radius:8px;border:1px solid var(--ln);background:var(--sf);font-size:13px}
 .ed button.del{color:#c0263a}
@@ -194,11 +200,48 @@ function layHTML(s,l,li,f){
   ${show?l.stocks.map((st,si)=>stHTML(s,li,st,si)).join(''):''}
   </div>`;
 }
+/* ---------- チャート（直近120営業日，ローソク足＋5・25・75日線＋出来高） ---------- */
+const MAS=[[5,'#d08700'],[25,'#2a9d5c'],[75,'#7b4fc9']],SHOW=120;
+function chartHTML(code){
+  const h=H[code],tv=`https://jp.tradingview.com/chart/?symbol=${encodeURIComponent('TSE:'+code)}`;
+  const link=`<a href="${tv}" target="_blank" rel="noopener">TradingViewで開く</a>`;
+  if(!h||!h.c||h.c.length<5)return`<div class="nochart">チャートは次の更新から表示されます　${link}</div>`;
+  const n=h.c.length,st=Math.max(0,n-SHOW),m=n-st;
+  const ma=MAS.map(([w])=>h.c.map((_,i)=>{if(i<w-1)return null;let t=0;for(let j=i-w+1;j<=i;j++){if(h.c[j]==null)return null;t+=h.c[j]}return t/w}));
+  let lo=Infinity,hi=-Infinity,vmax=0;
+  for(let i=st;i<n;i++){if(h.l[i]!=null)lo=Math.min(lo,h.l[i]);if(h.h[i]!=null)hi=Math.max(hi,h.h[i]);vmax=Math.max(vmax,h.v[i]||0);for(const a of ma)if(a[i]!=null){lo=Math.min(lo,a[i]);hi=Math.max(hi,a[i])}}
+  if(!(hi>lo)){hi=lo+1}
+  const W=360,PT=6,PH=128,VG=4,VH=26,R=40,cw=(W-R)/m,X=i=>(i-st+0.5)*cw,pad=(hi-lo)*0.04;lo-=pad;hi+=pad;
+  const Y=v=>PT+(hi-v)/(hi-lo)*PH,VY=v=>PT+PH+VG+VH-(vmax?v/vmax*VH:0),bw=Math.max(1,cw*0.62);
+  let g='';
+  // 目盛り（4本）
+  const step=(()=>{const raw=(hi-lo)/4,p=10**Math.floor(Math.log10(raw)),k=[1,2,2.5,5,10].find(k=>k*p>=raw);return k*p})();
+  for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step){const y=Y(v).toFixed(1);g+=`<line x1="0" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--ln)" stroke-width="0.5"/><text x="${W-R+3}" y="${(+y+3).toFixed(1)}" font-size="9" fill="var(--mu)">${v.toLocaleString('ja-JP')}</text>`}
+  // 月の区切り
+  let pm=null;for(let i=st;i<n;i++){const mo=Math.floor(h.d[i]/100)%100;if(pm!==null&&mo!==pm){const x=(X(i)-cw/2).toFixed(1);g+=`<line x1="${x}" x2="${x}" y1="${PT}" y2="${PT+PH+VG+VH}" stroke="var(--ln)" stroke-width="0.5"/><text x="${(+x+2).toFixed(1)}" y="${PT+PH+VG+VH+9}" font-size="9" fill="var(--mu)">${mo}月</text>`}pm=mo}
+  // 出来高・ローソク足
+  for(let i=st;i<n;i++){
+    if([h.o[i],h.h[i],h.l[i],h.c[i]].includes(null))continue;
+    const up=h.c[i]>=h.o[i],col=up?'var(--r3)':'var(--b3)',x=X(i);
+    if(h.v[i])g+=`<rect x="${(x-bw/2).toFixed(1)}" y="${VY(h.v[i]).toFixed(1)}" width="${bw.toFixed(1)}" height="${(PT+PH+VG+VH-VY(h.v[i])).toFixed(1)}" fill="var(--ln)"/>`;
+    g+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${Y(h.h[i]).toFixed(1)}" y2="${Y(h.l[i]).toFixed(1)}" stroke="${col}" stroke-width="0.8"/>`;
+    const y1=Y(Math.max(h.o[i],h.c[i])),y2=Y(Math.min(h.o[i],h.c[i]));
+    g+=`<rect x="${(x-bw/2).toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0.8,y2-y1).toFixed(1)}" fill="${up?'var(--bg)':col}" stroke="${col}" stroke-width="0.8"/>`;
+  }
+  // 移動平均
+  ma.forEach((a,k)=>{let d='';for(let i=st;i<n;i++){if(a[i]==null)continue;d+=(d?'L':'M')+X(i).toFixed(1)+' '+Y(a[i]).toFixed(1)}if(d)g+=`<path d="${d}" fill="none" stroke="${MAS[k][1]}" stroke-width="1.1"/>`});
+  // 最新の終値
+  const lc=h.c[n-1],ly=Y(lc);g+=`<line x1="0" x2="${W-R}" y1="${ly.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="var(--ink)" stroke-width="0.5" stroke-dasharray="2 2"/><rect x="${W-R+1}" y="${(ly-6).toFixed(1)}" width="${R-1}" height="12" fill="var(--ink)"/><text x="${W-R+3}" y="${(ly+3).toFixed(1)}" font-size="9" fill="var(--bg)">${lc.toLocaleString('ja-JP')}</text>`;
+  const Ht=PT+PH+VG+VH+12,d0=String(h.d[st]),d1=String(h.d[n-1]);
+  return`<div class="chart"><svg viewBox="0 0 ${W} ${Ht}" role="img" aria-label="${esc(code)}の日足チャート（${d0.slice(2,4)}/${d0.slice(4)}〜${d1.slice(2,4)}/${d1.slice(4)}）">${g}</svg>
+  <div class="lg">${MAS.map(([w,c])=>`<span><i style="background:${c}"></i>${w}日線</span>`).join('')}<span>日足・${m}日</span>${link}</div></div>`;
+}
+
 function stHTML(s,li,st,si){
   const p=pr(st.code),key=`${s.id}/${li}/${si}`,o=open.has(key);
   const nm=st.short||st.name;
   return`<div class="row st"><span class="nm" data-a="tog" data-k="${esc(key)}" role="button" tabindex="0" aria-expanded="${o}"><b>${esc(nm)}</b><small>${p&&p[5]?`<span class="mk mk-${esc(p[5])}">${esc(p[5])}</span>`:''}${esc(st.code)}${st.tag?` ・ <span class="tag">${esc(st.tag)}</span>`:''}${p?'':' ・ 次の更新から'}</small></span>${P.map((pp,k)=>cell(p?p[k+1]:null,pp)).join('')}</div>
-  ${o?`<div class="det">${st.short?`<b>${esc(st.name)}</b>　`:''}${st.role?esc(st.role):''}${st.detail?`<br>${esc(st.detail)}`:''}${p?`<br>終値 ${p[0].toLocaleString('ja-JP')}円${p[4]?`，時価総額 ${Math.round(p[4]).toLocaleString('ja-JP')}億円`:''}`:''}
+  ${o?`<div class="det">${chartHTML(st.code)}${st.short?`<b>${esc(st.name)}</b>　`:''}${st.role?esc(st.role):''}${st.detail?`<br>${esc(st.detail)}`:''}${p?`<br>終値 ${p[0].toLocaleString('ja-JP')}円${p[4]?`，時価総額 ${Math.round(p[4]).toLocaleString('ja-JP')}億円`:''}`:''}
   ${edit?`<div class="ed"><button data-a="ed-st" data-s="${esc(s.id)}" data-l="${li}" data-i="${si}">名前・役割・移動</button><button data-a="up-st" data-s="${esc(s.id)}" data-l="${li}" data-i="${si}">↑</button><button data-a="dn-st" data-s="${esc(s.id)}" data-l="${li}" data-i="${si}">↓</button><button class="del" data-a="del-st" data-s="${esc(s.id)}" data-l="${li}" data-i="${si}">削除</button></div>`:''}</div>`:''}`;
 }
 
@@ -323,7 +366,7 @@ $('#lonly-btn').onclick=()=>{setL(!lonly);render()};
 const enc=new TextEncoder();
 const b64d=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 const b64e=u=>btoa(String.fromCharCode(...u));
-let D=null,K=null;
+let D=null,K=null,H={};
 async function unwrapPriv(pw){
   const base=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);
   const wk=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b64d(K.salt),iterations:K.iter},base,{name:'AES-GCM',length:256},false,['decrypt']);
@@ -338,7 +381,7 @@ async function decrypt(pkcs8,d){
   return JSON.parse(await new Response(st).text());
 }
 function show(x){
-  secs=x.sectors;prices=x.prices;pAsof=x.asof;const b=x.base||{};
+  secs=x.sectors;prices=x.prices;H=x.hist||{};pAsof=x.asof;const b=x.base||{};
   $('#asof').textContent=`${x.asof} の引けまで（J-Quants）・1日は${b.d1}比，5日は${b.d5}比，20日は${b.d20}比`;
   $('#lock').hidden=true;render();
 }

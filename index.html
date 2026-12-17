@@ -241,7 +241,7 @@ function stHTML(s,li,st,si){
   const p=pr(st.code),key=`${s.id}/${li}/${si}`,o=open.has(key);
   const nm=st.short||st.name;
   return`<div class="row st"><span class="nm" data-a="tog" data-k="${esc(key)}" role="button" tabindex="0" aria-expanded="${o}"><b>${esc(nm)}</b><small>${p&&p[5]?`<span class="mk mk-${esc(p[5])}">${esc(p[5])}</span>`:''}${esc(st.code)}${st.tag?` ・ <span class="tag">${esc(st.tag)}</span>`:''}${p?'':' ・ 次の更新から'}</small></span>${P.map((pp,k)=>cell(p?p[k+1]:null,pp)).join('')}</div>
-  ${o?`<div class="det">${chartHTML(st.code)}${st.short?`<b>${esc(st.name)}</b>　`:''}${st.role?esc(st.role):''}${st.detail?`<br>${esc(st.detail)}`:''}${p?`<br>終値 ${p[0].toLocaleString('ja-JP')}円${p[4]?`，時価総額 ${Math.round(p[4]).toLocaleString('ja-JP')}億円`:''}`:''}
+  ${o?`<div class="det">${chartHTML(st.code)}${st.short?`<b>${esc(st.name)}</b>　`:''}${st.role?esc(st.role):''}${st.detail?`<br>${esc(st.detail)}`:''}${p?`<br>${LBL||'終値'} ${p[0].toLocaleString('ja-JP')}円${p[4]?`，時価総額 ${Math.round(p[4]).toLocaleString('ja-JP')}億円`:''}`:''}
   ${edit?`<div class="ed"><button data-a="ed-st" data-s="${esc(s.id)}" data-l="${li}" data-i="${si}">名前・役割・移動</button><button data-a="up-st" data-s="${esc(s.id)}" data-l="${li}" data-i="${si}">↑</button><button data-a="dn-st" data-s="${esc(s.id)}" data-l="${li}" data-i="${si}">↓</button><button class="del" data-a="del-st" data-s="${esc(s.id)}" data-l="${li}" data-i="${si}">削除</button></div>`:''}</div>`:''}`;
 }
 
@@ -366,7 +366,7 @@ $('#lonly-btn').onclick=()=>{setL(!lonly);render()};
 const enc=new TextEncoder();
 const b64d=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 const b64e=u=>btoa(String.fromCharCode(...u));
-let D=null,K=null,H={};
+let D=null,K=null,H={},LBL='';
 async function unwrapPriv(pw){
   const base=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);
   const wk=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b64d(K.salt),iterations:K.iter},base,{name:'AES-GCM',length:256},false,['decrypt']);
@@ -381,8 +381,9 @@ async function decrypt(pkcs8,d){
   return JSON.parse(await new Response(st).text());
 }
 function show(x){
-  secs=x.sectors;prices=x.prices;H=x.hist||{};pAsof=x.asof;const b=x.base||{};
-  $('#asof').textContent=`${x.asof} の引けまで（J-Quants）・1日は${b.d1}比，5日は${b.d5}比，20日は${b.d20}比`;
+  secs=x.sectors;prices=x.prices;H=x.hist||{};LBL=x.label||'';pAsof=x.asof;const b=x.base||{};
+  const md=x.asof.slice(5).replace('-','/').replace(/^0/,'').replace('/0','/');
+  $('#asof').textContent=`${x.label?`${md} ${x.label}`:`${md} の引けまで`}・1日は${b.d1}比，5日は${b.d5}比，20日は${b.d20}比`;
   $('#lock').hidden=true;render();
 }
 const getSaved=()=>{try{return JSON.parse(localStorage.getItem('lr-key')||'null')}catch(e){return null}};

@@ -36,7 +36,7 @@ h1{margin:0;font:500 clamp(28px,7vw,44px)/1.05 "Space Grotesk","Noto Sans JP",sa
 </style>
 <div class="w">
 <header>
-  <div><h1>レイヤー騰落率</h1><div class="asof" id="asof">データを読み込み中…</div></div>
+  <div><h1>レイヤー騰落率</h1><div class="mkt" role="tablist" aria-label="市場"><button role="tab" data-m="jp">東京</button><button role="tab" data-m="us">ニューヨーク</button></div><div class="asof" id="asof">データを読み込み中…</div></div>
   <div class="tools"><button class="btn" id="lonly-btn" aria-pressed="false">レイヤーだけ</button><button class="btn" id="lock-btn" title="この端末に覚えたパスコードを消す">ロック</button></div>
 </header>
 <div class="legend">
@@ -44,7 +44,7 @@ h1{margin:0;font:500 clamp(28px,7vw,44px)/1.05 "Space Grotesk","Noto Sans JP",sa
   <span>下落</span><span class="sw"><i style="background:var(--b1)"></i><i style="background:var(--b2)"></i><i style="background:var(--b3)"></i><i style="background:var(--b4)"></i></span>
   <span>濃さの区切り：1日 1・3・5%，5日 2・5・8%，20日 3・8・15%</span>
   <span>平均は 単純平均（時価総額の加重平均）</span>
-  <span><span class="mk mk-P">P</span>プライム <span class="mk mk-S">S</span>スタンダード <span class="mk mk-G">G</span>グロース</span>
+  <span id="leg-mkt"><span class="mk mk-P">P</span>プライム <span class="mk mk-S">S</span>スタンダード <span class="mk mk-G">G</span>グロース</span>
 </div>
 <div id="msg" class="note" role="status"></div>
 
@@ -96,6 +96,9 @@ details.info p{margin:4px 0}
 .det{font-size:12.5px;color:var(--mu);padding:2px 6px 8px;line-height:1.5}
 .det b{color:var(--ink);font-weight:600}
 .chart{margin:4px 0 6px;max-width:560px}
+.mkt{display:inline-flex;border:1px solid var(--ink);border-radius:8px;overflow:hidden;margin:6px 0 2px}
+.mkt button{border:0;background:var(--bg);color:var(--ink);font:600 13px/1 inherit;padding:7px 14px;min-height:32px;cursor:pointer}
+.mkt button[aria-selected=true]{background:var(--ink);color:var(--bg)}
 .chart svg{display:block;width:100%;height:auto}
 .chart .lg{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--mu);margin-top:2px;align-items:center}
 .chart .lg i{display:inline-block;width:14px;height:2px;vertical-align:middle;margin-right:3px}
@@ -203,7 +206,7 @@ function layHTML(s,l,li,f){
 /* ---------- チャート（直近120営業日，ローソク足＋5・25・75日線＋出来高） ---------- */
 const MAS=[[5,'#d08700'],[25,'#2a9d5c'],[75,'#7b4fc9']],SHOW=120;
 function chartHTML(code){
-  const h=H[code],tv=`https://jp.tradingview.com/chart/?symbol=${encodeURIComponent('TSE:'+code)}`;
+  const h=H[code],tv=`https://jp.tradingview.com/chart/?symbol=${encodeURIComponent(MK==='us'?code:'TSE:'+code)}`;
   const link=`<a href="${tv}" target="_blank" rel="noopener">TradingViewで開く</a>`;
   if(!h||!h.c||h.c.length<5)return`<div class="nochart">チャートは次の更新から表示されます　${link}</div>`;
   const n=h.c.length,st=Math.max(0,n-SHOW),m=n-st;
@@ -241,7 +244,7 @@ function stHTML(s,li,st,si){
   const p=pr(st.code),key=`${s.id}/${li}/${si}`,o=open.has(key);
   const nm=st.short||st.name;
   return`<div class="row st"><span class="nm" data-a="tog" data-k="${esc(key)}" role="button" tabindex="0" aria-expanded="${o}"><b>${esc(nm)}</b><small>${p&&p[5]?`<span class="mk mk-${esc(p[5])}">${esc(p[5])}</span>`:''}${esc(st.code)}${st.tag?` ・ <span class="tag">${esc(st.tag)}</span>`:''}${p?'':' ・ 次の更新から'}</small></span>${P.map((pp,k)=>cell(p?p[k+1]:null,pp)).join('')}</div>
-  ${o?`<div class="det">${chartHTML(st.code)}${st.short?`<b>${esc(st.name)}</b>　`:''}${st.role?esc(st.role):''}${st.detail?`<br>${esc(st.detail)}`:''}${p?`<br>${LBL||'終値'} ${p[0].toLocaleString('ja-JP')}円${p[4]?`，時価総額 ${Math.round(p[4]).toLocaleString('ja-JP')}億円`:''}`:''}
+  ${o?`<div class="det">${chartHTML(st.code)}${st.short?`<b>${esc(st.name)}</b>　`:''}${st.role?esc(st.role):''}${st.detail?`<br>${esc(st.detail)}`:''}${p?`<br>${LBL||'終値'} ${p[0].toLocaleString('ja-JP')}${MK==='us'?'ドル':'円'}${p[4]?`，時価総額 ${Math.round(p[4]).toLocaleString('ja-JP')}${MK==='us'?'億ドル':'億円'}`:''}`:''}
   ${edit?`<div class="ed"><button data-a="ed-st" data-s="${esc(s.id)}" data-l="${li}" data-i="${si}">名前・役割・移動</button><button data-a="up-st" data-s="${esc(s.id)}" data-l="${li}" data-i="${si}">↑</button><button data-a="dn-st" data-s="${esc(s.id)}" data-l="${li}" data-i="${si}">↓</button><button class="del" data-a="del-st" data-s="${esc(s.id)}" data-l="${li}" data-i="${si}">削除</button></div>`:''}</div>`:''}`;
 }
 
@@ -366,7 +369,8 @@ $('#lonly-btn').onclick=()=>{setL(!lonly);render()};
 const enc=new TextEncoder();
 const b64d=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 const b64e=u=>btoa(String.fromCharCode(...u));
-let D=null,K=null,H={},LBL='';
+let D=null,K=null,H={},LBL='',X=null,MK='jp';
+try{MK=localStorage.getItem('lr-mk')==='us'?'us':'jp'}catch(e){}
 async function unwrapPriv(pw){
   const base=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);
   const wk=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b64d(K.salt),iterations:K.iter},base,{name:'AES-GCM',length:256},false,['decrypt']);
@@ -380,12 +384,18 @@ async function decrypt(pkcs8,d){
   const st=new Blob([pt]).stream().pipeThrough(new DecompressionStream('deflate'));
   return JSON.parse(await new Response(st).text());
 }
-function show(x){
-  secs=x.sectors;prices=x.prices;H=x.hist||{};LBL=x.label||'';pAsof=x.asof;const b=x.base||{};
-  const md=x.asof.slice(5).replace('-','/').replace(/^0/,'').replace('/0','/');
-  $('#asof').textContent=`${x.label?`${md} ${x.label}`:`${md} の引けまで`}・1日は${b.d1}比，5日は${b.d5}比，20日は${b.d20}比`;
-  $('#lock').hidden=true;render();
+function show(x){X=x;$('#lock').hidden=true;applyMk()}
+function applyMk(){
+  for(const b of document.querySelectorAll('.mkt button'))b.setAttribute('aria-selected',b.dataset.m===MK);
+  const us=MK==='us',d=us?(X.us||{}):X;
+  secs=d.sectors||[];prices=d.prices||{};H=d.hist||{};LBL=us?'':(X.label||'');pAsof=d.asof||'';const b=d.base||{};
+  $('#leg-mkt').hidden=us;
+  if(!d.asof){$('#asof').textContent=us?'ニューヨーク版のデータはまだありません（準備中）':'データがありません'}
+  else{const md=d.asof.slice(5).replace('-','/').replace(/^0/,'').replace('/0','/');
+  $('#asof').textContent=`${LBL?`${md} ${LBL}`:`${md} の引けまで${us?'（ニューヨーク）':''}`}・1日は${b.d1}比，5日は${b.d5}比，20日は${b.d20}比`}
+  render();
 }
+for(const b of document.querySelectorAll('.mkt button'))b.onclick=()=>{MK=b.dataset.m;try{localStorage.setItem('lr-mk',MK)}catch(e){}if(X)applyMk();scrollTo(0,0)};
 const getSaved=()=>{try{return JSON.parse(localStorage.getItem('lr-key')||'null')}catch(e){return null}};
 const forget=()=>{try{localStorage.removeItem('lr-key')}catch(e){}};
 $('#lock-btn').onclick=()=>{forget();location.reload()};

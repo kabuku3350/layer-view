@@ -230,10 +230,10 @@ function renderHeat(){
   if(!bh||bh.d.length<HN+6||!secs.length){el.innerHTML='';return}
   const n=bh.d.length,k=Math.min(n,HN+30),dates=bh.d.slice(n-k),bc=bh.c.slice(n-k),ds=dates.slice(-HN);
   const bn=MK==='us'?'S&P500（SPY）':'TOPIX（1306）';
-  let h=`<h2>資金の流れ（市場全体と比べて，どこにお金が寄ったか）</h2>
-  <div class="def">上の一覧の騰落率は，<b>そのテーマ・レイヤー自体が上がったか下がったか</b>。<br>このマップは，<b>市場全体（${bn}）と比べて，どこにお金が寄ったか</b>。色は一覧と別にしてある（オレンジ＝市場より寄った，紫＝市場より抜けた）。全体が上がった日でも，市場より弱ければ紫になる。</div>
-  <p class="note">各マスは，その日までの5日間の騰落率の，${bn}との差（直近20営業日）。横にオレンジが続く＝お金が入り続けている。右端の「代金」は，最新日の売買代金がそのテーマ・レイヤー自身の直近20日平均の何倍か（1.5倍以上を太字）${LBL?'。前場引けの時点では半日分なので小さく出る':''}。テーマ名で中のレイヤーを開く</p>
-  <div class="hleg">抜けた<i style="background:var(--p4)"></i><i style="background:var(--p3)"></i><i style="background:var(--p2)"></i><i style="background:var(--band)"></i><i style="background:var(--o2)"></i><i style="background:var(--o3)"></i><i style="background:var(--o4)"></i>寄った　（±1%未満，1〜3%，3〜6%，6%以上）</div>
+  let h=`<h2>資金の流れ</h2>
+  <div class="def"><b style="color:var(--o4)">オレンジ</b>＝お金が集まっている　<b style="color:var(--p4)">紫</b>＝お金が抜けている<br>右へ行くほど新しい日（直近20日）<br>「代金」＝今日の売買代金がふだんの何倍か</div>
+  <p class="note">${bn}と比べた強さで色を付けている（上の騰落率とは別物。全体が上がった日でも，${bn}より弱ければ紫）。テーマ名を押すとレイヤーが開く${LBL?'。前場引けの時点の「代金」は半日分なので小さく出る':''}</p>
+  <div class="hleg">抜けている<i style="background:var(--p4)"></i><i style="background:var(--p3)"></i><i style="background:var(--p2)"></i><i style="background:var(--band)"></i><i style="background:var(--o2)"></i><i style="background:var(--o3)"></i><i style="background:var(--o4)"></i>集まっている</div>
   <div class="hrow"><span></span>${ds.map((d,i)=>`<span class="hdate">${i%5===0?`<b>${fmtD(d)}</b>`:''}</span>`).join('')}<span class="hv">代金</span></div>`;
   for(const s of secs){const v=flow(allStocks(s).map(x=>x.code),dates,bc);if(!v)continue;const op=hopen.has(MK+s.id);
     h+=`<div class="htheme${op?' op':''}" data-h="${esc(MK+s.id)}"><button aria-expanded="${op}"><span>${esc(s.name)}</span>${hcells(v,ds)}${hvc(vratio(allStocks(s).map(x=>x.code)))}</button><div class="lays">`;

@@ -36,7 +36,7 @@ h1{margin:0;font:500 clamp(28px,7vw,44px)/1.05 "Space Grotesk","Noto Sans JP",sa
 </style>
 <div class="w">
 <header>
-  <div><h1>レイヤー騰落率</h1><div class="mkt" role="tablist" aria-label="市場"><button role="tab" data-m="jp">東京</button><button role="tab" data-m="us">ニューヨーク</button></div><div class="asof" id="asof">データを読み込み中…</div></div>
+  <div><h1>レイヤー騰落率</h1><div class="mkt" role="tablist" aria-label="市場"><button role="tab" data-m="jp">東京</button><button role="tab" data-m="us">ニューヨーク</button></div><div class="mkt vw" id="vw" role="tablist" aria-label="画面"><button role="tab" data-v="growth">成長テーマ</button><button role="tab" data-v="macro">景気・マクロ</button></div><div class="asof" id="asof">データを読み込み中…</div></div>
   <div class="tools"><button class="btn" id="lonly-btn" aria-pressed="false">レイヤーだけ</button><a class="btn" href="#heat" style="text-decoration:none;color:inherit;display:inline-flex;align-items:center">資金の流れ ↓</a><button class="btn" id="lock-btn" title="この端末に覚えたパスコードを消す">ロック</button></div>
 </header>
 <div class="legend">
@@ -61,6 +61,20 @@ h1{margin:0;font:500 clamp(28px,7vw,44px)/1.05 "Space Grotesk","Noto Sans JP",sa
 .sum a{color:inherit;text-decoration:none;font-weight:600}
 .sum a:hover{text-decoration:underline}
 </style>
+<style>
+.vw{margin-left:6px}
+.mac{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:8px 10px;margin-bottom:14px;max-width:640px}
+.mac h2{font-size:14px;margin:2px 0 6px}
+.mac .row{padding:3px 0}
+.mac .nm2{font-size:13px;font-weight:600}.mac .nm2 small{display:block;font-weight:400;font-size:10.5px;color:var(--mu);line-height:1.3}
+.mv{font-size:12.5px;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mv.u{color:var(--r4)}.mv.d{color:var(--b4)}
+.pc{border-radius:5px;padding:4px 0;text-align:center;font-size:13px;font-variant-numeric:tabular-nums;background:var(--band);color:var(--ink)}
+.pc.o3,.pc.o4,.pc.p3,.pc.p4{color:#fff;font-weight:600}
+.pc.o2{background:var(--o2)}.pc.o3{background:var(--o3)}.pc.o4{background:var(--o4)}.pc.p2{background:var(--p2)}.pc.p3{background:var(--p3)}.pc.p4{background:var(--p4)}
+.mac .note{font-size:11px;color:var(--mu);margin:4px 0 2px}
+</style>
+<section class="mac" id="mac-box" hidden aria-label="景気・マクロ"></section>
 <section class="sum" id="sum-box" aria-label="テーマごとの平均">
   <div class="row hd" style="position:static;background:none"><span>テーマ</span><span>1日</span><span>5日</span><span>20日</span></div>
   <div id="sum"></div>
@@ -199,6 +213,7 @@ function render(){
   $('#sum-box').hidden=lonly;
   $('#add-sec-box').hidden=!edit;
   renderHeat();
+  renderMacro();
   fit();
 }
 
@@ -241,6 +256,32 @@ function renderHeat(){
     h+='</div></div>'}
   el.innerHTML=h;
   for(const b of el.querySelectorAll('.htheme>button'))b.onclick=()=>{const d=b.parentNode,id=d.dataset.h;d.classList.toggle('op');const o=d.classList.contains('op');b.setAttribute('aria-expanded',o);o?hopen.add(id):hopen.delete(id);try{localStorage.setItem('lr-hopen',JSON.stringify([...hopen]))}catch(e){}};
+}
+
+// ---- 景気・マクロの画面
+let VW='growth';try{VW=localStorage.getItem('lr-vw')==='macro'?'macro':'growth'}catch(e){}
+const codesOf=arr=>[...new Set(arr.filter(Boolean).flatMap(s=>s.stocks?s.stocks:s.layers?s.layers.flatMap(l=>l.stocks):[]).map(x=>x.code))];
+function avgC(codes,i){let s=0,n=0;for(const c of codes){const p=prices[c];if(p&&p[i]!=null){s+=p[i];n++}}return n?s/n:null}
+function pcell(v,p){if(v==null||isNaN(v))return'<span class="pc">—</span>';const a=Math.abs(v),t=TH[p];const n=a>=t[2]?4:a>=t[1]?3:a>=t[0]?2:1;return`<span class="pc${n>1?' '+(v>0?'o':'p')+n:''}">${f1(v)}</span>`}
+function mvc(r,k,unit){const v=r.v,n=v.length;if(n<=k||v[n-1]==null||v[n-1-k]==null)return'<span class="mv">—</span>';
+  const d=unit==='%'?(v[n-1]-v[n-1-k])*100:(v[n-1]/v[n-1-k]-1)*100;const dr=Math.round(d);const s=unit==='%'?`${dr>0?'+':dr<0?'−':'±'}${Math.abs(dr)}bp`:f1(d)+'%';
+  return`<span class="mv ${(unit==='%'?Math.round(d)===0:Math.abs(d)<0.05)?'':d>0?'u':'d'}">${s}</span>`}
+function renderMacro(){
+  const el=$('#mac-box');if(!(MK==='jp'&&VW==='macro')){el.hidden=true;return}
+  el.hidden=false;const M=(X&&X.macro&&X.macro.rows)||[];const g=id=>secs.find(s=>s.id===id),L=id=>{for(const s of secs)for(const l of s.layers)if(l.id===id)return l};
+  let h=`<h2>金利・金・ビットコイン</h2><div class="row hd" style="position:static;background:none"><span>指標</span><span>1日</span><span>5日</span><span>20日</span></div>`;
+  for(const r of M){const n=r.v.length,v=r.v[n-1];if(v==null)continue;const val=r.unit==='%'?v.toFixed(3)+'%':(r.k==='btc'?'$'+Math.round(v).toLocaleString('en-US'):'$'+v.toFixed(2));
+    h+=`<div class="row"><span class="nm2">${esc(r.name)}<small>${val}（${fmtD(r.d[n-1])}）</small></span>${[1,5,20].map(k=>mvc(r,k,r.unit)).join('')}</div>`}
+  if(!M.length)h+='<div class="empty">まだデータがありません</div>';
+  h+=`<p class="note">金利は利回りの変化（bp＝0.01%）。金はGLD（金のETF），ビットコインはドル建て</p>`;
+  const P2=[['攻め − 守り',codesOf([g('mx-cyc')]),codesOf([g('mx-def')]),'プラス＝景気に強気。マイナスが続けば景気後退を警戒'],
+    ['成長テーマ − 守り',codesOf(X.sectors||[]),codesOf([g('mx-def')]),'マイナス＝成長株から守りへお金が逃げている'],
+    ['銀行 − 不動産',codesOf([L('mx-rate-1')]),codesOf([L('mx-rate-3')]),'プラス＝金利上昇を織り込んでいる'],
+    ['外食 − スーパー',codesOf([L('mx-con-1')]),codesOf([L('mx-con-2')]),'プラス＝消費に余裕。マイナス＝節約志向']];
+  h+=`<h2 style="margin-top:12px">どちらが勝っているか</h2><div class="row hd" style="position:static;background:none"><span>組み合わせ</span><span>1日</span><span>5日</span><span>20日</span></div>`;
+  for(const[nm,a,b,rd]of P2){if(!a.length||!b.length)continue;h+=`<div class="row"><span class="nm2">${esc(nm)}<small>${esc(rd)}</small></span>${P.map((p,k)=>{const x=avgC(a,k+1),y=avgC(b,k+1);return pcell(x==null||y==null?null:x-y,p)}).join('')}</div>`}
+  h+=`<p class="note">騰落率（単純平均）の差。オレンジ＝左が勝っている，紫＝右が勝っている</p>`;
+  el.innerHTML=h;
 }
 function fit(){for(const b of document.querySelectorAll('.nm b')){b.style.fontSize='';let f=parseFloat(getComputedStyle(b).fontSize);while(b.scrollWidth>b.clientWidth+1&&f>10.5){f-=0.5;b.style.fontSize=f+'px'}}}
 addEventListener('resize',()=>{clearTimeout(fit.t);fit.t=setTimeout(fit,150)});
@@ -450,15 +491,17 @@ async function decrypt(pkcs8,d){
 function show(x){X=x;$('#lock').hidden=true;applyMk()}
 function applyMk(){
   for(const b of document.querySelectorAll('.mkt button'))b.setAttribute('aria-selected',b.dataset.m===MK);
-  const us=MK==='us',d=us?(X.us||{}):X;
-  secs=d.sectors||[];prices=d.prices||{};H=d.hist||{};BENCH=d.bench||(us?'SPY':'1306');LBL=us?'':(X.label||'');pAsof=d.asof||'';const b=d.base||{};
+  const us=MK==='us',d=us?(X.us||{}):X,mac=!us&&VW==='macro';
+  $('#vw').style.display=us?'none':'';for(const b of document.querySelectorAll('#vw button'))b.setAttribute('aria-selected',b.dataset.v===VW);
+  secs=(mac?X.mx:d.sectors)||[];prices=d.prices||{};H=d.hist||{};BENCH=d.bench||(us?'SPY':'1306');LBL=us?'':(X.label||'');pAsof=d.asof||'';const b=d.base||{};
   $('#leg-mkt').hidden=us;
   if(!d.asof){$('#asof').textContent=us?'ニューヨーク版のデータはまだありません（準備中）':'データがありません'}
   else{const md=d.asof.slice(5).replace('-','/').replace(/^0/,'').replace('/0','/');
   $('#asof').textContent=`${LBL?`${md} ${LBL}`:`${md} の引けまで${us?'（ニューヨーク）':''}`}・1日は${b.d1}比，5日は${b.d5}比，20日は${b.d20}比`}
   render();
 }
-for(const b of document.querySelectorAll('.mkt button'))b.onclick=()=>{MK=b.dataset.m;try{localStorage.setItem('lr-mk',MK)}catch(e){}if(X)applyMk();scrollTo(0,0)};
+for(const b of document.querySelectorAll('#vw button'))b.onclick=()=>{VW=b.dataset.v;try{localStorage.setItem('lr-vw',VW)}catch(e){}if(X)applyMk();scrollTo(0,0)};
+for(const b of document.querySelectorAll('.mkt:not(.vw) button'))b.onclick=()=>{MK=b.dataset.m;try{localStorage.setItem('lr-mk',MK)}catch(e){}if(X)applyMk();scrollTo(0,0)};
 const getSaved=()=>{try{return JSON.parse(localStorage.getItem('lr-key')||'null')}catch(e){return null}};
 const forget=()=>{try{localStorage.removeItem('lr-key')}catch(e){}};
 $('#lock-btn').onclick=()=>{forget();location.reload()};

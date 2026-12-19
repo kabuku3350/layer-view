@@ -111,6 +111,25 @@ details.info p{margin:4px 0}
 </style>
 <div id="secs"></div>
 <div class="ed" id="add-sec-box" hidden style="margin-top:12px"><button id="add-sec">＋ セクターを追加</button></div>
+<style>
+.heat{margin-top:22px;max-width:640px}
+.heat h2{font-size:15px;margin:0 0 2px}
+.heat .note{font-size:11.5px;color:var(--mu);margin:0 0 8px}
+.hrow{display:grid;grid-template-columns:7.6em repeat(20,minmax(0,1fr));gap:2px;align-items:center}
+.hrow>span:first-child{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:4px}
+.hrow i{display:block;height:15px;border-radius:2px;background:var(--band)}
+.hdate{font-size:9.5px;color:var(--mu);height:14px;position:relative}
+.hdate b{position:absolute;left:0;font-weight:400;white-space:nowrap}
+.htheme{margin-top:6px;border-top:1px solid var(--ln);padding-top:4px}
+.htheme>button{all:unset;display:grid;grid-template-columns:7.6em repeat(20,minmax(0,1fr));gap:2px;align-items:center;width:100%;cursor:pointer}
+.htheme>button>span:first-child{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.htheme>button>span:first-child::before{content:'▸ ';color:var(--mu)}
+.htheme.op>button>span:first-child::before{content:'▾ '}
+.htheme .lays{display:none;margin-top:2px;gap:2px}.htheme.op .lays{display:grid}
+.hleg{display:flex;gap:3px;align-items:center;font-size:10.5px;color:var(--mu);margin:6px 0}
+.hleg i{width:16px;height:10px;border-radius:2px;display:inline-block}
+</style>
+<section class="heat" id="heat" aria-label="資金の流れ"></section>
 
 <style>
 #sheet{position:fixed;inset:auto 0 0 0;z-index:20;background:var(--sf);border-top:2px solid var(--ink);box-shadow:0 -6px 24px rgba(0,0,0,.18);padding:14px 14px max(14px,env(safe-area-inset-bottom));max-height:80vh;overflow:auto}
@@ -177,7 +196,39 @@ function render(){
   $('#secs').innerHTML=secs.map(secHTML).join('');
   $('#sum-box').hidden=lonly;
   $('#add-sec-box').hidden=!edit;
+  renderHeat();
   fit();
+}
+
+// ---- 資金の流れ（ヒートマップ）：各マス＝その日までの5日間の騰落率の，市場（BENCH）との差
+let BENCH='',hopen=new Set();try{hopen=new Set(JSON.parse(localStorage.getItem('lr-hopen')||'[]'))}catch(e){}
+const HN=20;
+function flow(codes,dates,bc){
+  const ms=[...new Set(codes)].map(c=>H[c]).filter(Boolean).map(h=>{const m=new Map();h.d.forEach((d,i)=>{if(h.c[i]!=null)m.set(d,h.c[i])});return m});
+  if(!ms.length)return null;
+  let ix=1,bx=1;const out=[];const rs=[1];
+  for(let i=1;i<dates.length;i++){let s=0,n=0;for(const m of ms){const a=m.get(dates[i-1]),b=m.get(dates[i]);if(a&&b){s+=b/a-1;n++}}
+    ix*=1+(n?s/n:0);bx*=bc[i]/bc[i-1];rs.push(ix/bx)}
+  for(let i=dates.length-HN;i<dates.length;i++)out.push(i-5>=0?(rs[i]/rs[i-5]-1)*100:null);
+  return out;
+}
+const hl=v=>{if(v==null||isNaN(v))return'';const a=Math.abs(v);if(a<1)return'';const n=a>=6?4:a>=3?3:2;return'var(--'+(v>0?'r':'b')+n+')'};
+const fmtD=d=>{const s=String(d).padStart(6,'0');return`${+s.slice(2,4)}/${+s.slice(4)}`};
+const hcells=(v,ds)=>v.map((x,i)=>`<i style="${hl(x)?'background:'+hl(x):''}" title="${fmtD(ds[i])} ${x==null?'—':f1(x)}"></i>`).join('');
+function renderHeat(){
+  const el=$('#heat');const bh=H[BENCH];
+  if(!bh||bh.d.length<HN+6||!secs.length){el.innerHTML='';return}
+  const n=bh.d.length,k=Math.min(n,HN+30),dates=bh.d.slice(n-k),bc=bh.c.slice(n-k),ds=dates.slice(-HN);
+  const bn=MK==='us'?'S&P500（SPY）':'TOPIX（1306）';
+  let h=`<h2>資金の流れ</h2><p class="note">各マスは，その日までの5日間の騰落率の，${bn}との差。横に赤が続く＝資金が入り続けている。テーマ名で中のレイヤーを開く</p>
+  <div class="hleg">弱い<i style="background:var(--b4)"></i><i style="background:var(--b3)"></i><i style="background:var(--b2)"></i><i style="background:var(--band)"></i><i style="background:var(--r2)"></i><i style="background:var(--r3)"></i><i style="background:var(--r4)"></i>強い　（±1%未満，1〜3%，3〜6%，6%以上）</div>
+  <div class="hrow"><span></span>${ds.map((d,i)=>`<span class="hdate">${i%5===0?`<b>${fmtD(d)}</b>`:''}</span>`).join('')}</div>`;
+  for(const s of secs){const v=flow(allStocks(s).map(x=>x.code),dates,bc);if(!v)continue;const op=hopen.has(MK+s.id);
+    h+=`<div class="htheme${op?' op':''}" data-h="${esc(MK+s.id)}"><button aria-expanded="${op}"><span>${esc(s.name)}</span>${hcells(v,ds)}</button><div class="lays">`;
+    for(const l of s.layers){const w=flow(l.stocks.map(x=>x.code),dates,bc);if(w)h+=`<div class="hrow"><span>${esc(l.name)}</span>${hcells(w,ds)}</div>`}
+    h+='</div></div>'}
+  el.innerHTML=h;
+  for(const b of el.querySelectorAll('.htheme>button'))b.onclick=()=>{const d=b.parentNode,id=d.dataset.h;d.classList.toggle('op');const o=d.classList.contains('op');b.setAttribute('aria-expanded',o);o?hopen.add(id):hopen.delete(id);try{localStorage.setItem('lr-hopen',JSON.stringify([...hopen]))}catch(e){}};
 }
 function fit(){for(const b of document.querySelectorAll('.nm b')){b.style.fontSize='';let f=parseFloat(getComputedStyle(b).fontSize);while(b.scrollWidth>b.clientWidth+1&&f>10.5){f-=0.5;b.style.fontSize=f+'px'}}}
 addEventListener('resize',()=>{clearTimeout(fit.t);fit.t=setTimeout(fit,150)});
@@ -388,7 +439,7 @@ function show(x){X=x;$('#lock').hidden=true;applyMk()}
 function applyMk(){
   for(const b of document.querySelectorAll('.mkt button'))b.setAttribute('aria-selected',b.dataset.m===MK);
   const us=MK==='us',d=us?(X.us||{}):X;
-  secs=d.sectors||[];prices=d.prices||{};H=d.hist||{};LBL=us?'':(X.label||'');pAsof=d.asof||'';const b=d.base||{};
+  secs=d.sectors||[];prices=d.prices||{};H=d.hist||{};BENCH=d.bench||(us?'SPY':'1306');LBL=us?'':(X.label||'');pAsof=d.asof||'';const b=d.base||{};
   $('#leg-mkt').hidden=us;
   if(!d.asof){$('#asof').textContent=us?'ニューヨーク版のデータはまだありません（準備中）':'データがありません'}
   else{const md=d.asof.slice(5).replace('-','/').replace(/^0/,'').replace('/0','/');

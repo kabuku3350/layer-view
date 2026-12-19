@@ -115,17 +115,19 @@ details.info p{margin:4px 0}
 .heat{margin-top:22px;max-width:640px}
 .heat h2{font-size:15px;margin:0 0 2px}
 .heat .note{font-size:11.5px;color:var(--mu);margin:0 0 8px}
-.hrow{display:grid;grid-template-columns:7.6em repeat(20,minmax(0,1fr));gap:2px;align-items:center}
+.hrow{display:grid;grid-template-columns:7.6em repeat(20,minmax(0,1fr)) 2.9em;gap:2px;align-items:center}
 .hrow>span:first-child{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:4px}
 .hrow i{display:block;height:15px;border-radius:2px;background:var(--band)}
 .hdate{font-size:9.5px;color:var(--mu);height:14px;position:relative}
 .hdate b{position:absolute;left:0;font-weight:400;white-space:nowrap}
 .htheme{margin-top:6px;border-top:1px solid var(--ln);padding-top:4px}
-.htheme>button{all:unset;display:grid;grid-template-columns:7.6em repeat(20,minmax(0,1fr));gap:2px;align-items:center;width:100%;cursor:pointer}
+.htheme>button{all:unset;display:grid;grid-template-columns:7.6em repeat(20,minmax(0,1fr)) 2.9em;gap:2px;align-items:center;width:100%;cursor:pointer}
 .htheme>button>span:first-child{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .htheme>button>span:first-child::before{content:'▸ ';color:var(--mu)}
 .htheme.op>button>span:first-child::before{content:'▾ '}
 .htheme .lays{display:none;margin-top:2px;gap:2px}.htheme.op .lays{display:grid}
+.hv{font-size:10.5px;text-align:right;font-variant-numeric:tabular-nums;color:var(--mu)}.hv.hot{color:var(--ink);font-weight:700}
+.heat .def{font-size:12px;background:var(--band);border-radius:8px;padding:6px 8px;margin:0 0 8px;line-height:1.55}
 .hleg{display:flex;gap:3px;align-items:center;font-size:10.5px;color:var(--mu);margin:6px 0}
 .hleg i{width:16px;height:10px;border-radius:2px;display:inline-block}
 </style>
@@ -212,6 +214,14 @@ function flow(codes,dates,bc){
   for(let i=dates.length-HN;i<dates.length;i++)out.push(i-5>=0?(rs[i]/rs[i-5]-1)*100:null);
   return out;
 }
+function vratio(codes){
+  const hs=[...new Set(codes)].map(c=>H[c]).filter(Boolean);if(!hs.length)return null;
+  const tot=new Map();for(const h of hs)h.d.forEach((d,i)=>{if(h.c[i]!=null&&h.v[i]!=null)tot.set(d,(tot.get(d)||0)+h.c[i]*h.v[i])});
+  const ds=[...tot.keys()].sort((a,b)=>a-b);if(ds.length<21)return null;
+  const last=tot.get(ds[ds.length-1]),prev=ds.slice(-21,-1).map(d=>tot.get(d));const m=prev.reduce((a,b)=>a+b,0)/prev.length;
+  return m?last/m:null;
+}
+const hvc=r=>`<span class="hv${r!=null&&r>=1.5?' hot':''}">${r==null?'—':r.toFixed(1)+'倍'}</span>`;
 const hl=v=>{if(v==null||isNaN(v))return'';const a=Math.abs(v);if(a<1)return'';const n=a>=6?4:a>=3?3:2;return'var(--'+(v>0?'r':'b')+n+')'};
 const fmtD=d=>{const s=String(d).padStart(6,'0');return`${+s.slice(2,4)}/${+s.slice(4)}`};
 const hcells=(v,ds)=>v.map((x,i)=>`<i style="${hl(x)?'background:'+hl(x):''}" title="${fmtD(ds[i])} ${x==null?'—':f1(x)}"></i>`).join('');
@@ -220,12 +230,14 @@ function renderHeat(){
   if(!bh||bh.d.length<HN+6||!secs.length){el.innerHTML='';return}
   const n=bh.d.length,k=Math.min(n,HN+30),dates=bh.d.slice(n-k),bc=bh.c.slice(n-k),ds=dates.slice(-HN);
   const bn=MK==='us'?'S&P500（SPY）':'TOPIX（1306）';
-  let h=`<h2>資金の流れ</h2><p class="note">各マスは，その日までの5日間の騰落率の，${bn}との差。横に赤が続く＝資金が入り続けている。テーマ名で中のレイヤーを開く</p>
+  let h=`<h2>資金の流れ（市場全体と比べて，どこにお金が寄ったか）</h2>
+  <div class="def">上の一覧の騰落率は，<b>そのテーマ・レイヤー自体が上がったか下がったか</b>。<br>このマップは，<b>市場全体（${bn}）と比べて，どこにお金が寄ったか</b>。全体が上がった日でも，市場より弱ければ青になる。</div>
+  <p class="note">各マスは，その日までの5日間の騰落率の，${bn}との差（直近20営業日）。横に赤が続く＝お金が入り続けている。右端の「代金」は，最新日の売買代金がそのテーマ・レイヤー自身の直近20日平均の何倍か（1.5倍以上を太字）${LBL?'。前場引けの時点では半日分なので小さく出る':''}。テーマ名で中のレイヤーを開く</p>
   <div class="hleg">弱い<i style="background:var(--b4)"></i><i style="background:var(--b3)"></i><i style="background:var(--b2)"></i><i style="background:var(--band)"></i><i style="background:var(--r2)"></i><i style="background:var(--r3)"></i><i style="background:var(--r4)"></i>強い　（±1%未満，1〜3%，3〜6%，6%以上）</div>
-  <div class="hrow"><span></span>${ds.map((d,i)=>`<span class="hdate">${i%5===0?`<b>${fmtD(d)}</b>`:''}</span>`).join('')}</div>`;
+  <div class="hrow"><span></span>${ds.map((d,i)=>`<span class="hdate">${i%5===0?`<b>${fmtD(d)}</b>`:''}</span>`).join('')}<span class="hv">代金</span></div>`;
   for(const s of secs){const v=flow(allStocks(s).map(x=>x.code),dates,bc);if(!v)continue;const op=hopen.has(MK+s.id);
-    h+=`<div class="htheme${op?' op':''}" data-h="${esc(MK+s.id)}"><button aria-expanded="${op}"><span>${esc(s.name)}</span>${hcells(v,ds)}</button><div class="lays">`;
-    for(const l of s.layers){const w=flow(l.stocks.map(x=>x.code),dates,bc);if(w)h+=`<div class="hrow"><span>${esc(l.name)}</span>${hcells(w,ds)}</div>`}
+    h+=`<div class="htheme${op?' op':''}" data-h="${esc(MK+s.id)}"><button aria-expanded="${op}"><span>${esc(s.name)}</span>${hcells(v,ds)}${hvc(vratio(allStocks(s).map(x=>x.code)))}</button><div class="lays">`;
+    for(const l of s.layers){const w=flow(l.stocks.map(x=>x.code),dates,bc);if(w)h+=`<div class="hrow"><span>${esc(l.name)}</span>${hcells(w,ds)}${hvc(vratio(l.stocks.map(x=>x.code)))}</div>`}
     h+='</div></div>'}
   el.innerHTML=h;
   for(const b of el.querySelectorAll('.htheme>button'))b.onclick=()=>{const d=b.parentNode,id=d.dataset.h;d.classList.toggle('op');const o=d.classList.contains('op');b.setAttribute('aria-expanded',o);o?hopen.add(id):hopen.delete(id);try{localStorage.setItem('lr-hopen',JSON.stringify([...hopen]))}catch(e){}};

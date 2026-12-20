@@ -144,7 +144,7 @@ details.info p{margin:4px 0}
 .heat .def{font-size:12px;background:var(--band);border-radius:8px;padding:6px 8px;margin:0 0 8px;line-height:1.55}
 .heat.nov .hrow,.heat.nov .htheme>button{grid-template-columns:7.6em repeat(var(--hc,20),minmax(0,1fr))}
 .htheme.nosub>button>span:first-child::before{content:'　'}
-.hsep{margin-top:12px;border-top:1px solid var(--ln);padding-top:6px;font-size:11.5px;color:var(--mu)}
+.hsep{margin:18px 0 6px;padding:7px 10px;background:var(--ink);color:var(--bg);font-weight:700;font-size:13.5px;border-radius:6px}.hsep small{font-weight:400;font-size:11px;opacity:.8;margin-left:6px}
 .hflat{margin-top:2px}.hflat>span:first-child{font-size:12px}
 .hleg{display:flex;gap:3px;align-items:center;font-size:10.5px;color:var(--mu);margin:6px 0}
 .hleg i{width:16px;height:10px;border-radius:2px;display:inline-block}
@@ -263,6 +263,7 @@ function renderHeat(){
   <div class="def"><b style="color:var(--o4)">オレンジ</b>＝お金が集まっている　<b style="color:var(--p4)">紫</b>＝お金が抜けている<br>右へ行くほど新しい${mac?'週（1マス＝1週間，直近13週）':'日（直近20日）'}${vc?'<br>「代金」＝今日の売買代金がふだんの何倍か':''}</div>
   <p class="note">${mac?'各マスはその週の騰落率の':'各マスはその日までの5日間の騰落率の'}，${bn}との差（上の騰落率とは別物。全体が上がっても，${bn}より弱ければ紫）。${mac?'グループ名':'テーマ名'}を押すと中が開く${LBL&&!mac?'。前場引けの時点では，景気のセクターは前日までの値，「代金」は半日分なので小さく出る':''}</p>
   <div class="hleg">抜けている<i style="background:var(--p4)"></i><i style="background:var(--p3)"></i><i style="background:var(--p2)"></i><i style="background:var(--band)"></i><i style="background:var(--o2)"></i><i style="background:var(--o3)"></i><i style="background:var(--o4)"></i>集まっている</div>
+  ${!mac&&MK==='jp'?'<div class="hsep">テーマ<small>押すとレイヤー</small></div>':''}
   <div class="hrow"><span></span>${ds.map((d,i)=>`<span class="hdate">${i%(mac?4:5)===0?`<b>${fmtD(d)}</b>`:''}</span>`).join('')}${vc?'<span class="hv">代金</span>':''}</div>`;
   const row=(nm,codes,cls)=>{const w=flow(codes,dates,bc,cols);return w?`<div class="hrow${cls||''}"><span>${esc(nm)}</span>${hcells(w,ds)}${vc?hvc(vratio(codes)):''}</div>`:''};
   for(const s of secs){const cs=allStocks(s).map(x=>x.code);const v=flow(cs,dates,bc,cols);if(!v)continue;const op=!hclosed.has(MK+VW+s.id);
@@ -272,7 +273,7 @@ function renderHeat(){
   const I=X&&X.ind;
   if(!mac&&MK==='jp'&&I&&I.s17&&I.s17.length){ // モメンタムの画面では，東証の17業種（押すと33業種）も並べて，市場全体の中でお金の行き先を見る
     const fr=s=>flowR(s.r,I.dates,dates,bc,cols),vr=s=>{const a=(s.va||[]).filter(x=>x!=null);if(a.length<21)return null;const l=a[a.length-1],p=a.slice(-21,-1);const m=p.reduce((x,y)=>x+y,0)/p.length;return m?l/m:null};
-    h+=`<div class="hsep">東証の全業種（17業種。押すと33業種）</div>`;
+    h+=`<div class="hsep">東証の全業種<small>17業種。押すと33業種</small></div>`;
     for(const s of I.s17){const v=fr(s);if(!v)continue;const id=MK+'ind'+s.name,op=!hclosed.has(id),sub=(s.s33||[]).length;
       h+=`<div class="htheme${op?' op':''}${sub?'':' nosub'}" data-h="${esc(id)}"><button aria-expanded="${op}"><span>${esc(s.name)}</span>${hcells(v,ds)}${hvc(vr(s))}</button><div class="lays">`;
       for(const t of s.s33||[]){const w=fr(t);if(w)h+=`<div class="hrow"><span>${esc(t.name)}</span>${hcells(w,ds)}${hvc(vr(t))}</div>`}

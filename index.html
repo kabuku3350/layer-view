@@ -143,6 +143,7 @@ details.info p{margin:4px 0}
 .hv{font-size:10.5px;text-align:right;font-variant-numeric:tabular-nums;color:var(--mu)}.hv.hot{color:var(--ink);font-weight:700}
 .heat .def{font-size:12px;background:var(--band);border-radius:8px;padding:6px 8px;margin:0 0 8px;line-height:1.55}
 .heat.nov .hrow,.heat.nov .htheme>button{grid-template-columns:7.6em repeat(var(--hc,20),minmax(0,1fr))}
+.htheme.nosub>button>span:first-child::before{content:'　'}
 .hsep{margin-top:12px;border-top:1px solid var(--ln);padding-top:6px;font-size:11.5px;color:var(--mu)}
 .hflat{margin-top:2px}.hflat>span:first-child{font-size:12px}
 .hleg{display:flex;gap:3px;align-items:center;font-size:10.5px;color:var(--mu);margin:6px 0}
@@ -232,6 +233,12 @@ function flow(codes,dates,bc,cols){
     ix*=1+(n?s/n:0);bx*=bc[i]/bc[i-1];rs.push(ix/bx);ok.push(n>0)}
   return cols.map(([a,b])=>b>=0&&ok[a]?(rs[a]/rs[b]-1)*100:null);
 }
+function flowR(r,rd,dates,bc,cols){ // 業種（日々の騰落率の並び）用
+  const m=new Map();rd.forEach((d,i)=>{if(r[i]!=null)m.set(d,r[i])});
+  let ix=1,bx=1;const rs=[1],ok=[true];
+  for(let i=1;i<dates.length;i++){const x=m.get(dates[i]);ix*=1+(x||0);bx*=bc[i]/bc[i-1];rs.push(ix/bx);ok.push(x!=null)}
+  return cols.map(([a,b])=>b>=0&&ok[a]?(rs[a]/rs[b]-1)*100:null);
+}
 function vratio(codes){
   const hs=[...new Set(codes)].map(c=>H[c]).filter(Boolean);if(!hs.length)return null;
   const tot=new Map();for(const h of hs)h.d.forEach((d,i)=>{if(h.c[i]!=null&&h.v[i]!=null)tot.set(d,(tot.get(d)||0)+h.c[i]*h.v[i])});
@@ -262,9 +269,14 @@ function renderHeat(){
     h+=`<div class="htheme${op?' op':''}" data-h="${esc(MK+VW+s.id)}"><button aria-expanded="${op}"><span>${esc(s.name)}</span>${hcells(v,ds)}${vc?hvc(vratio(cs)):''}</button><div class="lays">`;
     for(const l of s.layers)h+=row(l.name,l.stocks.map(x=>x.code));
     h+='</div></div>'}
-  if(!mac&&MK==='jp'&&(X.mx||[]).length){ // モメンタムの画面では，景気のセクターも1行ずつ並べて市場全体の中の位置を見る
-    h+=`<div class="hsep">景気のセクター（くわしくは景気・マクロの画面）</div>`;
-    for(const g of X.mx)for(const l of g.layers)h+=row(l.name,l.stocks.map(x=>x.code),' hflat');
+  const I=X&&X.ind;
+  if(!mac&&MK==='jp'&&I&&I.s17&&I.s17.length){ // モメンタムの画面では，東証の17業種（押すと33業種）も並べて，市場全体の中でお金の行き先を見る
+    const fr=s=>flowR(s.r,I.dates,dates,bc,cols),vr=s=>{const a=(s.va||[]).filter(x=>x!=null);if(a.length<21)return null;const l=a[a.length-1],p=a.slice(-21,-1);const m=p.reduce((x,y)=>x+y,0)/p.length;return m?l/m:null};
+    h+=`<div class="hsep">東証の全業種（17業種。押すと33業種）</div>`;
+    for(const s of I.s17){const v=fr(s);if(!v)continue;const id=MK+'ind'+s.name,op=hopen.has(id),sub=(s.s33||[]).length;
+      h+=`<div class="htheme${op?' op':''}${sub?'':' nosub'}" data-h="${esc(id)}"><button aria-expanded="${op}"><span>${esc(s.name)}</span>${hcells(v,ds)}${hvc(vr(s))}</button><div class="lays">`;
+      for(const t of s.s33||[]){const w=fr(t);if(w)h+=`<div class="hrow"><span>${esc(t.name)}</span>${hcells(w,ds)}${hvc(vr(t))}</div>`}
+      h+='</div></div>'}
   }
   el.innerHTML=h;
   for(const b of el.querySelectorAll('.htheme>button'))b.onclick=()=>{const d=b.parentNode,id=d.dataset.h;d.classList.toggle('op');const o=d.classList.contains('op');b.setAttribute('aria-expanded',o);o?hopen.add(id):hopen.delete(id);try{localStorage.setItem('lr-hopen',JSON.stringify([...hopen]))}catch(e){}};

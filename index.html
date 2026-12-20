@@ -36,7 +36,7 @@ h1{margin:0;font:500 clamp(28px,7vw,44px)/1.05 "Space Grotesk","Noto Sans JP",sa
 </style>
 <div class="w">
 <header>
-  <div><h1>レイヤー騰落率</h1><div class="mkt" role="tablist" aria-label="市場"><button role="tab" data-m="jp">東京</button><button role="tab" data-m="us">ニューヨーク</button></div><div class="mkt vw" id="vw" role="tablist" aria-label="画面"><button role="tab" data-v="growth">成長テーマ</button><button role="tab" data-v="macro">景気・マクロ</button></div><div class="asof" id="asof">データを読み込み中…</div></div>
+  <div><h1>レイヤー騰落率</h1><div class="mkt" role="tablist" aria-label="市場"><button role="tab" data-m="jp">東京</button><button role="tab" data-m="us">ニューヨーク</button></div><div class="mkt vw" id="vw" role="tablist" aria-label="画面"><button role="tab" data-v="growth">モメンタム</button><button role="tab" data-v="macro">景気・マクロ</button></div><div class="asof" id="asof">データを読み込み中…</div></div>
   <div class="tools"><button class="btn" id="lonly-btn" aria-pressed="false">レイヤーだけ</button><a class="btn" href="#heat" style="text-decoration:none;color:inherit;display:inline-flex;align-items:center">資金の流れ ↓</a></div>
 </header>
 <div class="legend">
@@ -129,19 +129,22 @@ details.info p{margin:4px 0}
 .heat{margin-top:22px;max-width:640px}
 .heat h2{font-size:15px;margin:0 0 2px}
 .heat .note{font-size:11.5px;color:var(--mu);margin:0 0 8px}
-.hrow{display:grid;grid-template-columns:7.6em repeat(20,minmax(0,1fr)) 2.9em;gap:2px;align-items:center}
+.hrow{display:grid;grid-template-columns:7.6em repeat(var(--hc,20),minmax(0,1fr)) 2.9em;gap:2px;align-items:center}
 .hrow>span:first-child{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:4px}
 .hrow i{display:block;height:15px;border-radius:2px;background:var(--band)}
 .hdate{font-size:9.5px;color:var(--mu);height:14px;position:relative}
 .hdate b{position:absolute;left:0;font-weight:400;white-space:nowrap}
 .htheme{margin-top:6px;border-top:1px solid var(--ln);padding-top:4px}
-.htheme>button{all:unset;display:grid;grid-template-columns:7.6em repeat(20,minmax(0,1fr)) 2.9em;gap:2px;align-items:center;width:100%;cursor:pointer}
+.htheme>button{all:unset;display:grid;grid-template-columns:7.6em repeat(var(--hc,20),minmax(0,1fr)) 2.9em;gap:2px;align-items:center;width:100%;cursor:pointer}
 .htheme>button>span:first-child{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .htheme>button>span:first-child::before{content:'▸ ';color:var(--mu)}
 .htheme.op>button>span:first-child::before{content:'▾ '}
 .htheme .lays{display:none;margin-top:2px;gap:2px}.htheme.op .lays{display:grid}
 .hv{font-size:10.5px;text-align:right;font-variant-numeric:tabular-nums;color:var(--mu)}.hv.hot{color:var(--ink);font-weight:700}
 .heat .def{font-size:12px;background:var(--band);border-radius:8px;padding:6px 8px;margin:0 0 8px;line-height:1.55}
+.heat.nov .hrow,.heat.nov .htheme>button{grid-template-columns:7.6em repeat(var(--hc,20),minmax(0,1fr))}
+.hsep{margin-top:12px;border-top:1px solid var(--ln);padding-top:6px;font-size:11.5px;color:var(--mu)}
+.hflat{margin-top:2px}.hflat>span:first-child{font-size:12px}
 .hleg{display:flex;gap:3px;align-items:center;font-size:10.5px;color:var(--mu);margin:6px 0}
 .hleg i{width:16px;height:10px;border-radius:2px;display:inline-block}
 </style>
@@ -219,15 +222,15 @@ function render(){
 
 // ---- 資金の流れ（ヒートマップ）：各マス＝その日までの5日間の騰落率の，市場（BENCH）との差
 let BENCH='',hopen=new Set();try{hopen=new Set(JSON.parse(localStorage.getItem('lr-hopen')||'[]'))}catch(e){}
-const HN=20;
-function flow(codes,dates,bc){
+const HN=20,HW=13;
+// cols：[終わりの日の位置, 始まりの日の位置] の並び。各マス＝その間の騰落率の，BENCH との差（%）
+function flow(codes,dates,bc,cols){
   const ms=[...new Set(codes)].map(c=>H[c]).filter(Boolean).map(h=>{const m=new Map();h.d.forEach((d,i)=>{if(h.c[i]!=null)m.set(d,h.c[i])});return m});
   if(!ms.length)return null;
-  let ix=1,bx=1;const out=[];const rs=[1];
+  let ix=1,bx=1;const rs=[1],ok=[true];
   for(let i=1;i<dates.length;i++){let s=0,n=0;for(const m of ms){const a=m.get(dates[i-1]),b=m.get(dates[i]);if(a&&b){s+=b/a-1;n++}}
-    ix*=1+(n?s/n:0);bx*=bc[i]/bc[i-1];rs.push(ix/bx)}
-  for(let i=dates.length-HN;i<dates.length;i++)out.push(i-5>=0?(rs[i]/rs[i-5]-1)*100:null);
-  return out;
+    ix*=1+(n?s/n:0);bx*=bc[i]/bc[i-1];rs.push(ix/bx);ok.push(n>0)}
+  return cols.map(([a,b])=>b>=0&&ok[a]?(rs[a]/rs[b]-1)*100:null);
 }
 function vratio(codes){
   const hs=[...new Set(codes)].map(c=>H[c]).filter(Boolean);if(!hs.length)return null;
@@ -241,19 +244,28 @@ const hl=v=>{if(v==null||isNaN(v))return'';const a=Math.abs(v);if(a<1)return'';c
 const fmtD=d=>{const s=String(d).padStart(6,'0');return`${+s.slice(2,4)}/${+s.slice(4)}`};
 const hcells=(v,ds)=>v.map((x,i)=>`<i style="${hl(x)?'background:'+hl(x):''}" title="${fmtD(ds[i])} ${x==null?'—':f1(x)}"></i>`).join('');
 function renderHeat(){
-  const el=$('#heat');const bh=H[BENCH];
+  const el=$('#heat');const bh=H[BENCH];const mac=MK==='jp'&&VW==='macro';
   if(!bh||bh.d.length<HN+6||!secs.length){el.innerHTML='';return}
-  const n=bh.d.length,k=Math.min(n,HN+30),dates=bh.d.slice(n-k),bc=bh.c.slice(n-k),ds=dates.slice(-HN);
-  const bn=MK==='us'?'S&P500（SPY）':'TOPIX（1306）';
-  let h=`<h2>資金の流れ</h2>
-  <div class="def"><b style="color:var(--o4)">オレンジ</b>＝お金が集まっている　<b style="color:var(--p4)">紫</b>＝お金が抜けている<br>右へ行くほど新しい日（直近20日）<br>「代金」＝今日の売買代金がふだんの何倍か</div>
-  <p class="note">${bn}と比べた強さで色を付けている（上の騰落率とは別物。全体が上がった日でも，${bn}より弱ければ紫）。テーマ名を押すとレイヤーが開く${LBL?'。前場引けの時点の「代金」は半日分なので小さく出る':''}</p>
+  const nc=mac?HW:HN,span=mac?HW*5+1:HN+6;
+  const n=bh.d.length,k=Math.min(n,span),dates=bh.d.slice(n-k),bc=bh.c.slice(n-k),L=dates.length-1;
+  const cols=mac?Array.from({length:HW},(_,j)=>{const a=L-5*(HW-1-j);return[a,a-5]}).filter(c=>c[0]>=0):Array.from({length:HN},(_,j)=>{const a=L-(HN-1-j);return[a,a-5]});
+  const ds=cols.map(c=>dates[c[0]]);
+  const bn=MK==='us'?'S&P500（SPY）':'TOPIX（1306）';const vc=!mac;
+  el.style.setProperty('--hc',cols.length);el.classList.toggle('nov',!vc);
+  let h=`<h2>資金の流れ${mac?'（週ごと，直近3か月）':''}</h2>
+  <div class="def"><b style="color:var(--o4)">オレンジ</b>＝お金が集まっている　<b style="color:var(--p4)">紫</b>＝お金が抜けている<br>右へ行くほど新しい${mac?'週（1マス＝1週間，直近13週）':'日（直近20日）'}${vc?'<br>「代金」＝今日の売買代金がふだんの何倍か':''}</div>
+  <p class="note">${mac?'各マスはその週の騰落率の':'各マスはその日までの5日間の騰落率の'}，${bn}との差（上の騰落率とは別物。全体が上がっても，${bn}より弱ければ紫）。${mac?'グループ名':'テーマ名'}を押すと中が開く${LBL&&!mac?'。前場引けの時点では，景気のセクターは前日までの値，「代金」は半日分なので小さく出る':''}</p>
   <div class="hleg">抜けている<i style="background:var(--p4)"></i><i style="background:var(--p3)"></i><i style="background:var(--p2)"></i><i style="background:var(--band)"></i><i style="background:var(--o2)"></i><i style="background:var(--o3)"></i><i style="background:var(--o4)"></i>集まっている</div>
-  <div class="hrow"><span></span>${ds.map((d,i)=>`<span class="hdate">${i%5===0?`<b>${fmtD(d)}</b>`:''}</span>`).join('')}<span class="hv">代金</span></div>`;
-  for(const s of secs){const v=flow(allStocks(s).map(x=>x.code),dates,bc);if(!v)continue;const op=hopen.has(MK+s.id);
-    h+=`<div class="htheme${op?' op':''}" data-h="${esc(MK+s.id)}"><button aria-expanded="${op}"><span>${esc(s.name)}</span>${hcells(v,ds)}${hvc(vratio(allStocks(s).map(x=>x.code)))}</button><div class="lays">`;
-    for(const l of s.layers){const w=flow(l.stocks.map(x=>x.code),dates,bc);if(w)h+=`<div class="hrow"><span>${esc(l.name)}</span>${hcells(w,ds)}${hvc(vratio(l.stocks.map(x=>x.code)))}</div>`}
+  <div class="hrow"><span></span>${ds.map((d,i)=>`<span class="hdate">${i%(mac?4:5)===0?`<b>${fmtD(d)}</b>`:''}</span>`).join('')}${vc?'<span class="hv">代金</span>':''}</div>`;
+  const row=(nm,codes,cls)=>{const w=flow(codes,dates,bc,cols);return w?`<div class="hrow${cls||''}"><span>${esc(nm)}</span>${hcells(w,ds)}${vc?hvc(vratio(codes)):''}</div>`:''};
+  for(const s of secs){const cs=allStocks(s).map(x=>x.code);const v=flow(cs,dates,bc,cols);if(!v)continue;const op=hopen.has(MK+VW+s.id);
+    h+=`<div class="htheme${op?' op':''}" data-h="${esc(MK+VW+s.id)}"><button aria-expanded="${op}"><span>${esc(s.name)}</span>${hcells(v,ds)}${vc?hvc(vratio(cs)):''}</button><div class="lays">`;
+    for(const l of s.layers)h+=row(l.name,l.stocks.map(x=>x.code));
     h+='</div></div>'}
+  if(!mac&&MK==='jp'&&(X.mx||[]).length){ // モメンタムの画面では，景気のセクターも1行ずつ並べて市場全体の中の位置を見る
+    h+=`<div class="hsep">景気のセクター（くわしくは景気・マクロの画面）</div>`;
+    for(const g of X.mx)for(const l of g.layers)h+=row(l.name,l.stocks.map(x=>x.code),' hflat');
+  }
   el.innerHTML=h;
   for(const b of el.querySelectorAll('.htheme>button'))b.onclick=()=>{const d=b.parentNode,id=d.dataset.h;d.classList.toggle('op');const o=d.classList.contains('op');b.setAttribute('aria-expanded',o);o?hopen.add(id):hopen.delete(id);try{localStorage.setItem('lr-hopen',JSON.stringify([...hopen]))}catch(e){}};
 }
@@ -262,24 +274,32 @@ function renderHeat(){
 let VW='growth';try{VW=localStorage.getItem('lr-vw')==='macro'?'macro':'growth'}catch(e){}
 const codesOf=arr=>[...new Set(arr.filter(Boolean).flatMap(s=>s.stocks?s.stocks:s.layers?s.layers.flatMap(l=>l.stocks):[]).map(x=>x.code))];
 function avgC(codes,i){let s=0,n=0;for(const c of codes){const p=prices[c];if(p&&p[i]!=null){s+=p[i];n++}}return n?s/n:null}
-function pcell(v,p){if(v==null||isNaN(v))return'<span class="pc">—</span>';const a=Math.abs(v),t=TH[p];const n=a>=t[2]?4:a>=t[1]?3:a>=t[0]?2:1;return`<span class="pc${n>1?' '+(v>0?'o':'p')+n:''}">${f1(v)}</span>`}
+function pcell(v,p){return pcellT(v,TH[p])}
+function pcellT(v,t){if(v==null||isNaN(v))return'<span class="pc">—</span>';const a=Math.abs(v);const n=a>=t[2]?4:a>=t[1]?3:a>=t[0]?2:1;return`<span class="pc${n>1?' '+(v>0?'o':'p')+n:''}">${f1(v)}</span>`}
 function mvc(r,k,unit){const v=r.v,n=v.length;if(n<=k||v[n-1]==null||v[n-1-k]==null)return'<span class="mv">—</span>';
   const d=unit==='%'?(v[n-1]-v[n-1-k])*100:(v[n-1]/v[n-1-k]-1)*100;const dr=Math.round(d);const s=unit==='%'?`${dr>0?'+':dr<0?'−':'±'}${Math.abs(dr)}bp`:f1(d)+'%';
   return`<span class="mv ${(unit==='%'?Math.round(d)===0:Math.abs(d)<0.05)?'':d>0?'u':'d'}">${s}</span>`}
+const MP=[5,20,60],MTH={5:[2,5,8],20:[3,8,15],60:[5,12,20]};
+function retH(codes,k){let s=0,n=0;for(const c of codes){const h=H[c];if(!h)continue;const cl=h.c,m=cl.length;if(m>k&&cl[m-1]&&cl[m-1-k]){s+=cl[m-1]/cl[m-1-k]-1;n++}}return n?s/n*100:null}
+function ntRow(){const a=H['1321'],b=H['1306'];if(!a||!b)return null;const m=new Map();a.d.forEach((d,i)=>{if(a.c[i])m.set(d,a.c[i])});
+  const d=[],v=[];b.d.forEach((x,i)=>{if(b.c[i]&&m.has(x)){d.push(x);v.push(m.get(x)/b.c[i])}});return{k:'nt',name:'NT倍率（日経÷TOPIX）',unit:'x',d,v}}
 function renderMacro(){
   const el=$('#mac-box');if(!(MK==='jp'&&VW==='macro')){el.hidden=true;return}
-  el.hidden=false;const M=(X&&X.macro&&X.macro.rows)||[];const g=id=>secs.find(s=>s.id===id),L=id=>{for(const s of secs)for(const l of s.layers)if(l.id===id)return l};
-  let h=`<h2>金利・金・ビットコイン</h2><div class="row hd" style="position:static;background:none"><span>指標</span><span>1日</span><span>5日</span><span>20日</span></div>`;
-  for(const r of M){const n=r.v.length,v=r.v[n-1];if(v==null)continue;const val=r.unit==='%'?v.toFixed(3)+'%':(r.k==='btc'?'$'+Math.round(v).toLocaleString('en-US'):'$'+v.toFixed(2));
-    h+=`<div class="row"><span class="nm2">${esc(r.name)}<small>${val}（${fmtD(r.d[n-1])}）</small></span>${[1,5,20].map(k=>mvc(r,k,r.unit)).join('')}</div>`}
+  el.hidden=false;const M=((X&&X.macro&&X.macro.rows)||[]).slice();const nt=ntRow();if(nt)M.push(nt);
+  const g=id=>secs.find(s=>s.id===id),L=id=>{for(const s of secs)for(const l of s.layers)if(l.id===id)return l};
+  const hd=t=>`<div class="row hd" style="position:static;background:none"><span>${t}</span>${MP.map(k=>`<span>${k}日</span>`).join('')}</div>`;
+  let h=`<h2>金利・金・ビットコイン・NT倍率</h2>${hd('指標')}`;
+  for(const r of M){const n=r.v.length,v=r.v[n-1];if(v==null)continue;
+    const val=r.unit==='%'?v.toFixed(3)+'%':r.unit==='x'?'上がれば日経型，下がればTOPIX型':(r.k==='btc'?'$'+Math.round(v).toLocaleString('en-US'):'$'+v.toFixed(2));
+    h+=`<div class="row"><span class="nm2">${esc(r.name)}<small>${val}${r.unit==='x'?'':`（${fmtD(r.d[n-1])}）`}</small></span>${MP.map(k=>mvc(r,k,r.unit)).join('')}</div>`}
   if(!M.length)h+='<div class="empty">まだデータがありません</div>';
-  h+=`<p class="note">金利は利回りの変化（bp＝0.01%）。金はGLD（金のETF），ビットコインはドル建て</p>`;
+  h+=`<p class="note">金利は利回りの変化（bp＝0.01%），ほかは変化率。期間は営業日。金はGLD（金のETF），ビットコインはドル建て。NT倍率は日経225とTOPIXのETFの比で計算</p>`;
   const P2=[['攻め − 守り',codesOf([g('mx-cyc')]),codesOf([g('mx-def')]),'プラス＝景気に強気。マイナスが続けば景気後退を警戒'],
-    ['成長テーマ − 守り',codesOf(X.sectors||[]),codesOf([g('mx-def')]),'マイナス＝成長株から守りへお金が逃げている'],
+    ['モメンタム − 守り',codesOf(X.sectors||[]),codesOf([g('mx-def')]),'マイナス＝モメンタムのテーマから守りへお金が逃げている'],
     ['銀行 − 不動産',codesOf([L('mx-rate-1')]),codesOf([L('mx-rate-3')]),'プラス＝金利上昇を織り込んでいる'],
     ['外食 − スーパー',codesOf([L('mx-con-1')]),codesOf([L('mx-con-2')]),'プラス＝消費に余裕。マイナス＝節約志向']];
-  h+=`<h2 style="margin-top:12px">どちらが勝っているか</h2><div class="row hd" style="position:static;background:none"><span>組み合わせ</span><span>1日</span><span>5日</span><span>20日</span></div>`;
-  for(const[nm,a,b,rd]of P2){if(!a.length||!b.length)continue;h+=`<div class="row"><span class="nm2">${esc(nm)}<small>${esc(rd)}</small></span>${P.map((p,k)=>{const x=avgC(a,k+1),y=avgC(b,k+1);return pcell(x==null||y==null?null:x-y,p)}).join('')}</div>`}
+  h+=`<h2 style="margin-top:12px">どちらが勝っているか</h2>${hd('組み合わせ')}`;
+  for(const[nm,a,b,rd]of P2){if(!a.length||!b.length)continue;h+=`<div class="row"><span class="nm2">${esc(nm)}<small>${esc(rd)}</small></span>${MP.map(k=>{const x=retH(a,k),y=retH(b,k);return pcellT(x==null||y==null?null:x-y,MTH[k])}).join('')}</div>`}
   h+=`<p class="note">騰落率（単純平均）の差。オレンジ＝左が勝っている，紫＝右が勝っている</p>`;
   el.innerHTML=h;
 }

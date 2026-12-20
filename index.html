@@ -131,7 +131,7 @@ details.info p{margin:4px 0}
 .heat .note{font-size:11.5px;color:var(--mu);margin:0 0 8px}
 .hrow{display:grid;grid-template-columns:7.6em repeat(var(--hc,20),minmax(0,1fr)) 2.9em;gap:2px;align-items:center}
 .hrow>span:first-child{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:4px}
-.hrow i{display:block;height:15px;border-radius:2px;background:var(--band)}
+.hrow i,.htheme>button i{display:block;height:15px;border-radius:2px;background:var(--band)}
 .hdate{font-size:9.5px;color:var(--mu);height:14px;position:relative}
 .hdate b{position:absolute;left:0;font-weight:400;white-space:nowrap}
 .htheme{margin-top:6px;border-top:1px solid var(--ln);padding-top:4px}
@@ -222,7 +222,7 @@ function render(){
 }
 
 // ---- 資金の流れ（ヒートマップ）：各マス＝その日までの5日間の騰落率の，市場（BENCH）との差
-let BENCH='',hopen=new Set();try{hopen=new Set(JSON.parse(localStorage.getItem('lr-hopen')||'[]'))}catch(e){}
+let BENCH='',hclosed=new Set();try{hclosed=new Set(JSON.parse(localStorage.getItem('lr-hclosed')||'[]'))}catch(e){} // 初めは全部開いておき，閉じたものだけ覚える
 const HN=20,HW=13;
 // cols：[終わりの日の位置, 始まりの日の位置] の並び。各マス＝その間の騰落率の，BENCH との差（%）
 function flow(codes,dates,bc,cols){
@@ -265,7 +265,7 @@ function renderHeat(){
   <div class="hleg">抜けている<i style="background:var(--p4)"></i><i style="background:var(--p3)"></i><i style="background:var(--p2)"></i><i style="background:var(--band)"></i><i style="background:var(--o2)"></i><i style="background:var(--o3)"></i><i style="background:var(--o4)"></i>集まっている</div>
   <div class="hrow"><span></span>${ds.map((d,i)=>`<span class="hdate">${i%(mac?4:5)===0?`<b>${fmtD(d)}</b>`:''}</span>`).join('')}${vc?'<span class="hv">代金</span>':''}</div>`;
   const row=(nm,codes,cls)=>{const w=flow(codes,dates,bc,cols);return w?`<div class="hrow${cls||''}"><span>${esc(nm)}</span>${hcells(w,ds)}${vc?hvc(vratio(codes)):''}</div>`:''};
-  for(const s of secs){const cs=allStocks(s).map(x=>x.code);const v=flow(cs,dates,bc,cols);if(!v)continue;const op=hopen.has(MK+VW+s.id);
+  for(const s of secs){const cs=allStocks(s).map(x=>x.code);const v=flow(cs,dates,bc,cols);if(!v)continue;const op=!hclosed.has(MK+VW+s.id);
     h+=`<div class="htheme${op?' op':''}" data-h="${esc(MK+VW+s.id)}"><button aria-expanded="${op}"><span>${esc(s.name)}</span>${hcells(v,ds)}${vc?hvc(vratio(cs)):''}</button><div class="lays">`;
     for(const l of s.layers)h+=row(l.name,l.stocks.map(x=>x.code));
     h+='</div></div>'}
@@ -273,13 +273,13 @@ function renderHeat(){
   if(!mac&&MK==='jp'&&I&&I.s17&&I.s17.length){ // モメンタムの画面では，東証の17業種（押すと33業種）も並べて，市場全体の中でお金の行き先を見る
     const fr=s=>flowR(s.r,I.dates,dates,bc,cols),vr=s=>{const a=(s.va||[]).filter(x=>x!=null);if(a.length<21)return null;const l=a[a.length-1],p=a.slice(-21,-1);const m=p.reduce((x,y)=>x+y,0)/p.length;return m?l/m:null};
     h+=`<div class="hsep">東証の全業種（17業種。押すと33業種）</div>`;
-    for(const s of I.s17){const v=fr(s);if(!v)continue;const id=MK+'ind'+s.name,op=hopen.has(id),sub=(s.s33||[]).length;
+    for(const s of I.s17){const v=fr(s);if(!v)continue;const id=MK+'ind'+s.name,op=!hclosed.has(id),sub=(s.s33||[]).length;
       h+=`<div class="htheme${op?' op':''}${sub?'':' nosub'}" data-h="${esc(id)}"><button aria-expanded="${op}"><span>${esc(s.name)}</span>${hcells(v,ds)}${hvc(vr(s))}</button><div class="lays">`;
       for(const t of s.s33||[]){const w=fr(t);if(w)h+=`<div class="hrow"><span>${esc(t.name)}</span>${hcells(w,ds)}${hvc(vr(t))}</div>`}
       h+='</div></div>'}
   }
   el.innerHTML=h;
-  for(const b of el.querySelectorAll('.htheme>button'))b.onclick=()=>{const d=b.parentNode,id=d.dataset.h;d.classList.toggle('op');const o=d.classList.contains('op');b.setAttribute('aria-expanded',o);o?hopen.add(id):hopen.delete(id);try{localStorage.setItem('lr-hopen',JSON.stringify([...hopen]))}catch(e){}};
+  for(const b of el.querySelectorAll('.htheme>button'))b.onclick=()=>{const d=b.parentNode,id=d.dataset.h;d.classList.toggle('op');const o=d.classList.contains('op');b.setAttribute('aria-expanded',o);o?hclosed.delete(id):hclosed.add(id);try{localStorage.setItem('lr-hclosed',JSON.stringify([...hclosed]))}catch(e){}};
 }
 
 // ---- 景気・マクロの画面

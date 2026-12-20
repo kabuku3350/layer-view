@@ -301,16 +301,17 @@ function renderMacro(){
   el.hidden=false;const M=((X&&X.macro&&X.macro.rows)||[]).slice();const nt=ntRow();if(nt)M.push(nt);
   const g=id=>secs.find(s=>s.id===id),L=id=>{for(const s of secs)for(const l of s.layers)if(l.id===id)return l};
   const hd=t=>`<div class="row hd" style="position:static;background:none"><span>${t}</span>${MP.map(k=>`<span>${k}日</span>`).join('')}</div>`;
-  let h=`<h2>金利・金・ビットコイン・NT倍率</h2>${hd('指標')}`;
+  let h=`<h2>金利・為替・金・ビットコイン・NT倍率</h2>${hd('指標')}`;
   for(const r of M){const n=r.v.length,v=r.v[n-1];if(v==null)continue;
-    const val=r.unit==='%'?v.toFixed(3)+'%':r.unit==='x'?'上がれば日経型，下がればTOPIX型':(r.k==='btc'?'$'+Math.round(v).toLocaleString('en-US'):'$'+v.toFixed(2));
+    const val=r.unit==='%'?v.toFixed(3)+'%':r.unit==='¥'?v.toFixed(2)+'円':r.unit==='x'?'上がれば日経型，下がればTOPIX型':(r.k==='btc'?'$'+Math.round(v).toLocaleString('en-US'):'$'+v.toFixed(2));
     h+=`<div class="row"><span class="nm2">${esc(r.name)}<small>${val}${r.unit==='x'?'':`（${fmtD(r.d[n-1])}）`}</small></span>${MP.map(k=>mvc(r,k,r.unit)).join('')}</div>`}
   if(!M.length)h+='<div class="empty">まだデータがありません</div>';
-  h+=`<p class="note">金利は利回りの変化（bp＝0.01%），ほかは変化率。期間は営業日。金はGLD（金のETF），ビットコインはドル建て。NT倍率は日経225とTOPIXのETFの比で計算</p>`;
+  h+=`<p class="note">金利は利回りの変化（bp＝0.01%），ほかは変化率。期間は営業日。ドル円は欧州中央銀行の参照レートから計算（前営業日まで）。金はGLD（金のETF），ビットコインはドル建て。NT倍率は日経225とTOPIXのETFの比で計算</p>`;
   const P2=[['攻め − 守り',codesOf([g('mx-cyc')]),codesOf([g('mx-def')]),'プラス＝景気に強気。マイナスが続けば景気後退を警戒'],
     ['モメンタム − 守り',codesOf(X.sectors||[]),codesOf([g('mx-def')]),'マイナス＝モメンタムのテーマから守りへお金が逃げている'],
     ['銀行 − 不動産',codesOf([L('mx-rate-1')]),codesOf([L('mx-rate-3')]),'プラス＝金利上昇を織り込んでいる'],
-    ['外食 − スーパー',codesOf([L('mx-con-1')]),codesOf([L('mx-con-2')]),'プラス＝消費に余裕。マイナス＝節約志向']];
+    ['外食 − スーパー',codesOf([L('mx-con-1')]),codesOf([L('mx-con-2')]),'プラス＝消費に余裕。マイナス＝節約志向'],
+    ['外需 − 内需',codesOf([L('mx-fx-1')]),codesOf([L('mx-fx-2')]),'プラス＝輸出にお金（円安・世界景気に強気）。マイナス＝内需へ']];
   h+=`<h2 style="margin-top:12px">どちらが勝っているか</h2>${hd('組み合わせ')}`;
   for(const[nm,a,b,rd]of P2){if(!a.length||!b.length)continue;h+=`<div class="row"><span class="nm2">${esc(nm)}<small>${esc(rd)}</small></span>${MP.map(k=>{const x=retH(a,k),y=retH(b,k);return pcellT(x==null||y==null?null:x-y,MTH[k])}).join('')}</div>`}
   h+=`<p class="note">騰落率（単純平均）の差。オレンジ＝左が勝っている，紫＝右が勝っている</p>`;

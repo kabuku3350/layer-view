@@ -251,7 +251,7 @@ const hl=v=>{if(v==null||isNaN(v))return'';const a=Math.abs(v);if(a<1)return'';c
 const fmtD=d=>{const s=String(d).padStart(6,'0');return`${+s.slice(2,4)}/${+s.slice(4)}`};
 const hcells=(v,ds)=>v.map((x,i)=>`<i style="${hl(x)?'background:'+hl(x):''}" title="${fmtD(ds[i])} ${x==null?'—':f1(x)}"></i>`).join('');
 function renderHeat(){
-  const el=$('#heat');const bh=H[BENCH];const mac=MK==='jp'&&VW==='macro';
+  const el=$('#heat');const bh=H[BENCH];const mac=VW==='macro';
   if(!bh||bh.d.length<HN+6||!secs.length){el.innerHTML='';return}
   const nc=mac?HW:HN,span=mac?HW*5+1:HN+6;
   const n=bh.d.length,k=Math.min(n,span),dates=bh.d.slice(n-k),bc=bh.c.slice(n-k),L=dates.length-1;
@@ -298,17 +298,24 @@ function retH(codes,k){let s=0,n=0;for(const c of codes){const h=H[c];if(!h)cont
 function ntRow(){const a=H['1321'],b=H['1306'];if(!a||!b)return null;const m=new Map();a.d.forEach((d,i)=>{if(a.c[i])m.set(d,a.c[i])});
   const d=[],v=[];b.d.forEach((x,i)=>{if(b.c[i]&&m.has(x)){d.push(x);v.push(m.get(x)/b.c[i])}});return{k:'nt',name:'NT倍率（日経÷TOPIX）',unit:'x',d,v}}
 function renderMacro(){
-  const el=$('#mac-box');if(!(MK==='jp'&&VW==='macro')){el.hidden=true;return}
-  el.hidden=false;const M=((X&&X.macro&&X.macro.rows)||[]).slice();const nt=ntRow();if(nt)M.push(nt);
+  const el=$('#mac-box');if(VW!=='macro'){el.hidden=true;return}const us=MK==='us';
+  el.hidden=false;const M=((X&&X.macro&&X.macro.rows)||[]).filter(r=>!us||!/^jp/.test(r.k));const nt=ntRow();if(nt)M.push(nt);
   const g=id=>secs.find(s=>s.id===id),L=id=>{for(const s of secs)for(const l of s.layers)if(l.id===id)return l};
   const hd=t=>`<div class="row hd" style="position:static;background:none"><span>${t}</span>${MP.map(k=>`<span>${k}日</span>`).join('')}</div>`;
-  let h=`<h2>金利・為替・金・ビットコイン・NT倍率</h2>${hd('指標')}`;
+  let h=`<h2>金利・為替・金・ビットコイン${us?'':'・NT倍率'}</h2>${hd('指標')}`;
   for(const r of M){const n=r.v.length,v=r.v[n-1];if(v==null)continue;
     const val=r.unit==='%'?v.toFixed(3)+'%':r.unit==='¥'?v.toFixed(2)+'円':r.unit==='x'?'上がれば日経型，下がればTOPIX型':(r.k==='btc'?'$'+Math.round(v).toLocaleString('en-US'):'$'+v.toFixed(2));
     h+=`<div class="row"><span class="nm2">${esc(r.name)}<small>${val}${r.unit==='x'?'':`（${fmtD(r.d[n-1])}）`}</small></span>${MP.map(k=>mvc(r,k,r.unit)).join('')}</div>`}
   if(!M.length)h+='<div class="empty">まだデータがありません</div>';
-  h+=`<p class="note">金利は利回りの変化（bp＝0.01%），ほかは変化率。期間は営業日。ドル円は欧州中央銀行の参照レートから計算（前営業日まで）。金はGLD（金のETF），ビットコインはドル建て。NT倍率は日経225とTOPIXのETFの比で計算</p>`;
-  const P2=[['攻め − 守り',codesOf([g('mx-cyc')]),codesOf([g('mx-def')]),'プラス＝景気に強気。マイナスが続けば景気後退を警戒'],
+  h+=`<p class="note">金利は利回りの変化（bp＝0.01%），ほかは変化率。期間は営業日。ドル円は欧州中央銀行の参照レートから計算（前営業日まで）。金はGLD（金のETF），ビットコインはドル建て${us?'':'。NT倍率は日経225とTOPIXのETFの比で計算'}</p>`;
+  const P2=us?[['攻め − 守り',codesOf([g('umx-cyc')]),codesOf([g('umx-def')]),'プラス＝景気に強気。マイナスが続けば景気後退を警戒'],
+    ['一般消費財 − 生活必需品',['XLY'],['XLP'],'米国で一番使われる物差し。プラス＝消費に強気，マイナス＝守り'],
+    ['ハイイールド債 − 米国債',['HYG'],['IEF'],'マイナス＝信用不安（低格付けの社債が売られている）。早く出やすい'],
+    ['地方銀行 − 金融全体',['KRE'],['XLF'],'マイナス＝地方銀行に不安（金融不安の芽）'],
+    ['輸送 − S&P500',['IYT'],['SPY'],'プラス＝モノの流れが強い（実体経済に強気）'],
+    ['銅 − 金',['CPER'],['GLD'],'プラス＝景気に強気，マイナス＝安全志向'],
+    ['モメンタム − 守り',codesOf(X.us.sectors||[]),codesOf([g('umx-def')]),'マイナス＝モメンタムのテーマから守りへお金が逃げている']]
+   :[['攻め − 守り',codesOf([g('mx-cyc')]),codesOf([g('mx-def')]),'プラス＝景気に強気。マイナスが続けば景気後退を警戒'],
     ['モメンタム − 守り',codesOf(X.sectors||[]),codesOf([g('mx-def')]),'マイナス＝モメンタムのテーマから守りへお金が逃げている'],
     ['銀行 − 不動産',codesOf([L('mx-rate-1')]),codesOf([L('mx-rate-3')]),'プラス＝金利上昇を織り込んでいる'],
     ['外食 − スーパー',codesOf([L('mx-con-1')]),codesOf([L('mx-con-2')]),'プラス＝消費に余裕。マイナス＝節約志向'],
@@ -526,9 +533,9 @@ async function decrypt(pkcs8,d){
 function show(x){X=x;$('#lock').hidden=true;applyMk()}
 function applyMk(){
   for(const b of document.querySelectorAll('.mkt button'))b.setAttribute('aria-selected',b.dataset.m===MK);
-  const us=MK==='us',d=us?(X.us||{}):X,mac=!us&&VW==='macro';
-  $('#vw').style.display=us?'none':'';for(const b of document.querySelectorAll('#vw button'))b.setAttribute('aria-selected',b.dataset.v===VW);
-  secs=(mac?X.mx:d.sectors)||[];prices=d.prices||{};H=d.hist||{};BENCH=d.bench||(us?'SPY':'1306');LBL=us?'':(X.label||'');pAsof=d.asof||'';const b=d.base||{};
+  const us=MK==='us',d=us?(X.us||{}):X,mac=VW==='macro';
+  $('#vw').style.display='';for(const b of document.querySelectorAll('#vw button'))b.setAttribute('aria-selected',b.dataset.v===VW);
+  secs=(mac?d.mx:d.sectors)||[];prices=d.prices||{};H=d.hist||{};BENCH=d.bench||(us?'SPY':'1306');LBL=us?'':(X.label||'');pAsof=d.asof||'';const b=d.base||{};
   $('#leg-mkt').hidden=us;
   if(!d.asof){$('#asof').textContent=us?'ニューヨーク版のデータはまだありません（準備中）':'データがありません'}
   else{const md=d.asof.slice(5).replace('-','/').replace(/^0/,'').replace('/0','/');

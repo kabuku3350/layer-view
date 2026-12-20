@@ -302,7 +302,18 @@ function renderMacro(){
   el.hidden=false;const M=((X&&X.macro&&X.macro.rows)||[]).filter(r=>!us||!/^jp/.test(r.k));const nt=ntRow();if(nt)M.push(nt);
   const g=id=>secs.find(s=>s.id===id),L=id=>{for(const s of secs)for(const l of s.layers)if(l.id===id)return l};
   const hd=t=>`<div class="row hd" style="position:static;background:none"><span>${t}</span>${MP.map(k=>`<span>${k}日</span>`).join('')}</div>`;
-  let h=`<h2>金利・為替・金・ビットコイン${us?'':'・NT倍率'}</h2>${hd('指標')}`;
+  let h='';
+  { // 景気の先行：設備投資の株と銀行株の騰落率と，製造業の景況感（ISM・日本PMI）を並べる
+    const pm=(X&&X.pmi&&X.pmi.rows)||[];const st=us?[['資本財（XLI）',['XLI']],['金融（XLF）',['XLF']]]:[['工作機械・FA',codesOf([L('mx-cyc-1')])],['銀行',codesOf([L('mx-rate-1')])]];
+    const rc=v=>v==null?'<span class="mv">—</span>':`<span class="mv ${Math.abs(v)<0.05?'':v>0?'u':'d'}">${f1(v)}%</span>`;
+    h+=`<h2>景気の先行</h2><div class="row hd" style="position:static;background:none"><span>株（騰落率）</span><span></span><span>20日</span><span>60日</span></div>`;
+    for(const[nm,cs]of st)if(cs.length)h+=`<div class="row"><span class="nm2">${esc(nm)}</span><span></span>${rc(retH(cs,20))}${rc(retH(cs,60))}</div>`;
+    h+=`<div class="row hd" style="position:static;background:none;margin-top:4px"><span>製造業の景況感</span><span>最新</span><span>前月差</span><span>50と</span></div>`;
+    for(const r of pm){if(us&&r.k!=='ism')continue;const n=r.v.length,v=r.v[n-1],pv=n>1?r.v[n-2]:null,mm=r.m[n-1].split('-');const d=pv==null?null:v-pv;
+      h+=`<div class="row"><span class="nm2">${esc(r.name)}<small>${+mm[0]}年${+mm[1]}月分</small></span><span class="mv">${v.toFixed(1)}</span><span class="mv ${d==null||Math.abs(d)<0.05?'':d>0?'u':'d'}">${d==null?'—':(d>0?'+':d<0?'−':'±')+Math.abs(d).toFixed(1)}</span><span class="mv ${v>=50?'u':'d'}">${v>=50?'拡大':'縮小'}</span></div>`}
+    h+=`<p class="note">景況感は50を上回れば拡大，下回れば縮小。月1回，発表された数字を記録している。設備投資の株と銀行株が先に動き，景況感が後から追いかけることが多い</p>`;
+  }
+  h+=`<h2 style="margin-top:12px">金利・為替・金・ビットコイン${us?'':'・NT倍率'}</h2>${hd('指標')}`;
   for(const r of M){const n=r.v.length,v=r.v[n-1];if(v==null)continue;
     const val=r.unit==='%'?v.toFixed(3)+'%':r.unit==='¥'?v.toFixed(2)+'円':r.unit==='x'?'上がれば日経型，下がればTOPIX型':(r.k==='btc'?'$'+Math.round(v).toLocaleString('en-US'):'$'+v.toFixed(2));
     h+=`<div class="row"><span class="nm2">${esc(r.name)}<small>${val}${r.unit==='x'?'':`（${fmtD(r.d[n-1])}）`}</small></span>${MP.map(k=>mvc(r,k,r.unit)).join('')}</div>`}

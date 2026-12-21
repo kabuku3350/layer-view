@@ -82,7 +82,7 @@ body:not(.rp) #rp{display:none}
 </header>
 <section id="rp" aria-label="レポート">
   <div class="rp-bar"><label for="rp-date">日付</label><select id="rp-date"></select><div class="rk" role="tablist" aria-label="レポートの種類"><button role="tab" data-k="us">米国</button><button role="tab" data-k="jp">日本</button></div></div>
-  <div class="rp-au" id="rp-au" hidden><audio id="rp-audio" controls preload="metadata"></audio><div class="rp-sp" role="group" aria-label="読む速さ"><button data-r="1">1倍</button><button data-r="1.25">1.25倍</button><button data-r="1.5">1.5倍</button></div></div>
+  <div class="rp-au" id="rp-au" hidden><audio id="rp-audio" controls preload="metadata"></audio><div class="rp-sp" role="group" aria-label="読む速さ"><button data-r="1">1倍</button><button data-r="1.25">1.25倍</button><button data-r="1.5">1.5倍</button></div><div class="note" id="rp-credit"></div></div>
   <div id="rp-body" aria-live="polite"></div>
   <p class="note" style="margin-top:14px">市場の動きをまとめたものです。投資助言ではありません。</p>
 </section>
@@ -655,7 +655,7 @@ async function loadAudio(q,it,title){
     const r=await fetch(it.audio.src+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;
     const pt=await decryptBytes(PK,it.audio,await r.arrayBuffer());if(q!==RQ)return;
     AURL=URL.createObjectURL(new Blob([pt],{type:it.audio.type||'audio/mp4'}));
-    const au=$('#rp-audio');au.src=AURL;setRate(RATE);$('#rp-au').hidden=false;
+    const au=$('#rp-audio');au.src=AURL;setRate(RATE);$('#rp-credit').textContent=it.audio.credit||'';$('#rp-au').hidden=false;
     if('mediaSession' in navigator)try{navigator.mediaSession.metadata=new MediaMetadata({title,artist:'マーケットボード'})}catch(e){}
   }catch(e){}
 }

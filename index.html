@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="color-scheme" content="light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>レイヤー騰落率</title>
+<title>マーケットボード</title>
 <meta name="robots" content="noindex,nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500&family=Inter:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
@@ -33,12 +33,46 @@ h1{margin:0;font:500 clamp(28px,7vw,44px)/1.05 "Space Grotesk","Noto Sans JP",sa
 .legend{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:12px;color:var(--mu);padding-bottom:8px}
 .sw{display:inline-flex;gap:2px}.sw i{width:16px;height:12px;border-radius:3px;display:inline-block}
 .note{font-size:12px;color:var(--mu)}
+.ttl{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap}
+.pg{display:inline-flex;gap:4px}
+.pg button{border:0;border-bottom:2px solid transparent;background:none;color:var(--mu);font:600 15px/1 inherit;padding:8px 4px;min-height:36px}
+.pg button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
+body.rp .w>:not(header):not(#rp):not(#lock):not(#sheet){display:none!important}
+body.rp header .mkt,body.rp header .tools,body.rp #asof{display:none!important}
+body:not(.rp) #rp{display:none}
+#rp{max-width:780px;padding-top:6px}
+.rp-bar{display:flex;align-items:center;gap:8px;padding:6px 0 14px;border-bottom:1px solid var(--ln)}
+.rp-bar label{font-size:13px;color:var(--mu)}
+.rp-bar select{min-height:40px;padding:6px 10px;border-radius:10px;border:1px solid var(--ln);background:var(--sf)}
+.rp-empty{color:var(--mu);padding:18px 0}
+.md{font-size:15.5px;line-height:1.8;padding:6px 0 18px;border-bottom:1px solid var(--ln)}
+.md h2{font:600 22px/1.35 "Noto Sans JP",sans-serif;margin:18px 0 10px}
+.md h3{font:600 18px/1.4 "Noto Sans JP",sans-serif;margin:22px 0 8px}
+.md h4,.md h5,.md h6{font:600 16px/1.5 "Noto Sans JP",sans-serif;margin:18px 0 6px}
+.md p{margin:0 0 12px}
+.md ul,.md ol{margin:0 0 12px;padding-left:1.4em}
+.md li{margin:3px 0}
+.md blockquote{margin:0 0 12px;padding:2px 0 2px 12px;border-left:3px solid var(--ln);color:var(--mu)}
+.md code{font-size:.92em;background:var(--band);padding:1px 4px;border-radius:4px}
+.md pre{background:var(--band);padding:10px 12px;border-radius:8px;overflow-x:auto}
+.md pre code{background:none;padding:0}
+.md hr{border:0;border-top:1px solid var(--ln);margin:16px 0}
+.md a{color:var(--t2)}
+.md .tw{overflow-x:auto;margin:0 0 14px}
+.md table{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.md th,.md td{border-bottom:1px solid var(--ln);padding:6px 10px;text-align:left;white-space:nowrap}
+.md th{color:var(--mu);font-weight:600}
 </style>
 <div class="w">
 <header>
-  <div><h1>レイヤー騰落率</h1><div class="mkt" role="tablist" aria-label="市場"><button role="tab" data-m="jp">東京</button><button role="tab" data-m="us">ニューヨーク</button></div><div class="mkt vw" id="vw" role="tablist" aria-label="画面"><button role="tab" data-v="growth">モメンタム</button><button role="tab" data-v="macro">景気・マクロ</button></div><div class="asof" id="asof">データを読み込み中…</div></div>
+  <div><div class="ttl"><h1>マーケットボード</h1><div class="pg" role="tablist" aria-label="ページ"><button role="tab" data-p="board">騰落率</button><button role="tab" data-p="rep">レポート</button></div></div><div class="mkt" role="tablist" aria-label="市場"><button role="tab" data-m="jp">東京</button><button role="tab" data-m="us">ニューヨーク</button></div><div class="mkt vw" id="vw" role="tablist" aria-label="画面"><button role="tab" data-v="growth">モメンタム</button><button role="tab" data-v="macro">景気・マクロ</button></div><div class="asof" id="asof">データを読み込み中…</div></div>
   <div class="tools"><button class="btn" id="lonly-btn" aria-pressed="false">レイヤーだけ</button><a class="btn" href="#heat" style="text-decoration:none;color:inherit;display:inline-flex;align-items:center">資金の流れ ↓</a></div>
 </header>
+<section id="rp" aria-label="レポート">
+  <div class="rp-bar"><label for="rp-date">日付</label><select id="rp-date"></select></div>
+  <div id="rp-body" aria-live="polite"></div>
+  <p class="note" style="margin-top:14px">市場の動きをまとめたものです。投資助言ではありません。</p>
+</section>
 <div class="legend">
   <span>上昇</span><span class="sw"><i style="background:var(--r1)"></i><i style="background:var(--r2)"></i><i style="background:var(--r3)"></i><i style="background:var(--r4)"></i></span>
   <span>下落</span><span class="sw"><i style="background:var(--b1)"></i><i style="background:var(--b2)"></i><i style="background:var(--b3)"></i><i style="background:var(--b4)"></i></span>
@@ -179,7 +213,7 @@ details.info p{margin:4px 0}
 #lock .err{min-height:1.4em}
 </style>
 <div id="lock"><form id="lock-form" autocomplete="off">
-  <h2>レイヤー騰落率</h2>
+  <h2>マーケットボード</h2>
   <div class="note" id="lock-note">パスコードを入れてください</div>
   <input type="password" id="pw" aria-label="パスコード" autocomplete="current-password" enterkeyhint="go">
   <label><input type="checkbox" id="remember" checked> この端末で覚える</label>
@@ -528,7 +562,7 @@ $('#lonly-btn').onclick=()=>{setL(!lonly);render()};
 const enc=new TextEncoder();
 const b64d=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 const b64e=u=>btoa(String.fromCharCode(...u));
-let D=null,K=null,H={},LBL='',X=null,MK='jp';
+let D=null,K=null,H={},LBL='',X=null,MK='jp',PK=null;
 try{MK=localStorage.getItem('lr-mk')==='us'?'us':'jp'}catch(e){}
 async function unwrapPriv(pw){
   const base=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);
@@ -543,7 +577,80 @@ async function decrypt(pkcs8,d){
   const st=new Blob([pt]).stream().pipeThrough(new DecompressionStream('deflate'));
   return JSON.parse(await new Response(st).text());
 }
-function show(x){X=x;$('#lock').hidden=true;applyMk()}
+function show(x){X=x;$('#lock').hidden=true;applyMk();applyPg()}
+
+/* ---------- レポート（毎日のレポートを日付で選んで読む） ---------- */
+let PG='board',R=null,RQ=0;try{PG=localStorage.getItem('lr-pg')==='rep'?'rep':'board'}catch(e){}
+const todayJ=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+const dlabel=d=>{const[y,m,dd]=d.split('-').map(Number);return`${m}/${dd}（${'日月火水木金土'[new Date(Date.UTC(y,m-1,dd)).getUTCDay()]}）`};
+function inl(t){
+  let s=esc(t);const cs=[];
+  s=s.replace(/`([^`]+)`/g,(_,c)=>{cs.push(c);return`\u0000${cs.length-1}\u0000`});
+  s=s.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/__(.+?)__/g,'<strong>$1</strong>');
+  s=s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,(_,a,u)=>`<a href="${u}" target="_blank" rel="noopener noreferrer">${a}</a>`);
+  return s.replace(/\u0000(\d+)\u0000/g,(_,k)=>`<code>${cs[k]}</code>`);
+}
+function mdHTML(src){
+  const L=String(src||'').replace(/\r\n?/g,'\n').split('\n');let h='',i=0;
+  const LI=/^\s*([-*+]|\d+[.)])\s+/,SEP=/^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
+  const isT=l=>/^\s*\|.*\|\s*$/.test(l),tab=k=>isT(L[k])&&k+1<L.length&&SEP.test(L[k+1]);
+  const cells=l=>l.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim());
+  const ind=l=>l.match(/^\s*/)[0].replace(/\t/g,'    ').length;
+  const start=k=>/^(#{1,6}\s|\s*```|\s*>|\s*([-*_])(\s*\2){2,}\s*$)/.test(L[k])||LI.test(L[k])||tab(k);
+  function list(){
+    const base=ind(L[i]),ol=/^\s*\d+[.)]\s/.test(L[i]);let o=ol?'<ol>':'<ul>';
+    while(i<L.length){
+      const l=L[i];
+      if(!l.trim()){if(i+1<L.length&&LI.test(L[i+1])&&ind(L[i+1])>=base){i++;continue}break}
+      const m=l.match(/^\s*(?:[-*+]|\d+[.)])\s+(.*)$/),d=ind(l);
+      if(!m||d<base)break;
+      if(d>base){o+=list();continue}
+      if(/^\s*\d/.test(l)!==ol)break;
+      o+=`<li>${inl(m[1])}`;i++;
+      while(i<L.length&&L[i].trim()){const d2=ind(L[i]);if(LI.test(L[i])){if(d2>base){o+=list();continue}break}if(d2>base){o+='<br>'+inl(L[i].trim());i++;continue}break}
+      o+='</li>';
+    }
+    return o+(ol?'</ol>':'</ul>');
+  }
+  while(i<L.length){
+    const l=L[i];let m;
+    if(!l.trim()){i++;continue}
+    if(/^\s*```/.test(l)){const b=[];i++;while(i<L.length&&!/^\s*```/.test(L[i]))b.push(L[i++]);i++;h+=`<pre><code>${esc(b.join('\n'))}</code></pre>`;continue}
+    if(m=l.match(/^(#{1,6})\s+(.*?)\s*#*\s*$/)){const n=Math.min(m[1].length+1,6);h+=`<h${n}>${inl(m[2])}</h${n}>`;i++;continue}
+    if(/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)){h+='<hr>';i++;continue}
+    if(tab(i)){const hd=cells(l);i+=2;const rows=[];while(i<L.length&&isT(L[i]))rows.push(cells(L[i++]));
+      h+=`<div class="tw"><table><thead><tr>${hd.map(c=>`<th>${inl(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${inl(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;continue}
+    if(/^\s*>/.test(l)){const b=[];while(i<L.length&&/^\s*>/.test(L[i]))b.push(L[i++].replace(/^\s*>\s?/,''));h+=`<blockquote>${mdHTML(b.join('\n'))}</blockquote>`;continue}
+    if(LI.test(l)){h+=list();continue}
+    const b=[L[i++].trim()];while(i<L.length&&L[i].trim()&&!start(i))b.push(L[i++].trim());
+    h+=`<p>${b.map(inl).join('<br>')}</p>`;
+  }
+  return h;
+}
+async function renderRep(sel){
+  const q=++RQ,body=$('#rp-body'),se=$('#rp-date'),t=todayJ(),d=sel||t;
+  if(!R){body.innerHTML='<p class="rp-empty">読み込み中…</p>';
+    try{const r=await fetch('reports.json?t='+Date.now(),{cache:'no-store'});R=r.ok?await r.json():{items:[]}}
+    catch(e){if(q===RQ)body.innerHTML='<p class="rp-empty">レポートを読み込めませんでした。少し待ってから開き直してください</p>';return}
+    if(q!==RQ)return}
+  const its=(R.items||[]),dates=[...new Set(its.map(x=>x.date))].sort().reverse();
+  const opts=[...new Set([t,...dates])].sort().reverse();
+  se.innerHTML=opts.map(x=>`<option value="${esc(x)}">${esc(dlabel(x))}${x===t?' 今日':''}</option>`).join('');se.value=d;
+  const mine=its.filter(x=>x.date===d);
+  if(!mine.length){body.innerHTML=`<p class="rp-empty">${d===t?'今日':esc(dlabel(d))}のレポートはまだありません。${dates.length?'過去の分は上の日付から選べます。':''}</p>`;return}
+  if(R.kid&&K&&R.kid!==K.pub.slice(-16)){body.innerHTML='<p class="rp-empty">レポートを開けませんでした（鍵が新しくなった直後です。少し待ってから開き直してください）</p>';return}
+  body.innerHTML='<p class="rp-empty">開いています…</p>';
+  try{const xs=await Promise.all(mine.map(x=>decrypt(PK,x)));if(q!==RQ)return;body.innerHTML=xs.map(x=>`<article class="md">${mdHTML(x.md)}</article>`).join('')}
+  catch(e){if(q===RQ)body.innerHTML='<p class="rp-empty">このレポートを開けませんでした</p>'}
+}
+function applyPg(){
+  document.body.classList.toggle('rp',PG==='rep');
+  for(const b of document.querySelectorAll('.pg button'))b.setAttribute('aria-selected',b.dataset.p===PG);
+  if(PG==='rep'&&X&&PK)renderRep();
+}
+for(const b of document.querySelectorAll('.pg button'))b.onclick=()=>{PG=b.dataset.p;try{localStorage.setItem('lr-pg',PG)}catch(e){}applyPg();scrollTo(0,0)};
+$('#rp-date').onchange=e=>renderRep(e.target.value);
+applyPg();
 function applyMk(){
   for(const b of document.querySelectorAll('.mkt button'))b.setAttribute('aria-selected',b.dataset.m===MK);
   const us=MK==='us',d=us?(X.us||{}):X,mac=VW==='macro';
@@ -567,7 +674,7 @@ $('#lock-form').onsubmit=async e=>{
     let pk;try{pk=await unwrapPriv(pw)}catch(e){$('#pw-err').textContent='パスコードが違います';return}
     const x=await decrypt(pk,D);
     if($('#remember').checked){try{localStorage.setItem('lr-key',JSON.stringify({pub:K.pub,k:b64e(pk)}))}catch(e){}}
-    $('#pw').value='';$('#pw-err').textContent='';show(x);
+    $('#pw').value='';$('#pw-err').textContent='';PK=pk;show(x);
   }catch(err){$('#pw-err').textContent='データを開けませんでした。少し待ってから開き直してください'}
   finally{$('#pw-go').disabled=false}
 };
@@ -576,7 +683,7 @@ $('#lock-form').onsubmit=async e=>{
   catch(e){$('#lock-note').textContent='データを読み込めませんでした。少し待ってから開き直してください';return}
   if(!window.DecompressionStream){$('#lock-note').textContent='このブラウザでは開けません（iOS 16.4以降，最近のChrome・Safariで開いてください）';return}
   const s=getSaved();
-  if(s&&s.pub===K.pub){try{show(await decrypt(b64d(s.k),D));return}catch(e){forget()}}
+  if(s&&s.pub===K.pub){try{const pk=b64d(s.k);const x=await decrypt(pk,D);PK=pk;show(x);return}catch(e){forget()}}
   $('#asof').textContent='';$('#pw').focus();
 })();
 }

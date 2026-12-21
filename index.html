@@ -45,6 +45,16 @@ body:not(.rp) #rp{display:none}
 .rp-bar label{font-size:13px;color:var(--mu)}
 .rp-bar select{min-height:40px;padding:6px 10px;border-radius:10px;border:1px solid var(--ln);background:var(--sf)}
 .rp-empty{color:var(--mu);padding:18px 0}
+.rk{display:inline-flex;border:1px solid var(--ink);border-radius:8px;overflow:hidden;margin-left:auto}
+.rk button{border:0;background:var(--bg);color:var(--ink);font:600 14px/1 inherit;padding:8px 16px;min-height:40px}
+.rk button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.rk button.none{color:var(--mu)}
+.rp-au{padding:12px 0 4px;display:grid;gap:8px}
+.rp-au[hidden]{display:none}
+.rp-au audio{width:100%}
+.rp-sp{display:flex;gap:6px}
+.rp-sp button{min-height:36px;padding:4px 12px;border-radius:8px;border:1px solid var(--ln);background:var(--sf);font-size:13px}
+.rp-sp button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .md{font-size:15.5px;line-height:1.8;padding:6px 0 18px;border-bottom:1px solid var(--ln)}
 .md h2{font:600 22px/1.35 "Noto Sans JP",sans-serif;margin:18px 0 10px}
 .md h3{font:600 18px/1.4 "Noto Sans JP",sans-serif;margin:22px 0 8px}
@@ -71,7 +81,8 @@ body:not(.rp) #rp{display:none}
   <div class="tools"><button class="btn" id="lonly-btn" aria-pressed="false">レイヤーだけ</button><a class="btn" href="#heat" style="text-decoration:none;color:inherit;display:inline-flex;align-items:center">資金の流れ ↓</a></div>
 </header>
 <section id="rp" aria-label="レポート">
-  <div class="rp-bar"><label for="rp-date">日付</label><select id="rp-date"></select></div>
+  <div class="rp-bar"><label for="rp-date">日付</label><select id="rp-date"></select><div class="rk" role="tablist" aria-label="レポートの種類"><button role="tab" data-k="us">米国</button><button role="tab" data-k="jp">日本</button></div></div>
+  <div class="rp-au" id="rp-au" hidden><audio id="rp-audio" controls preload="metadata"></audio><div class="rp-sp" role="group" aria-label="読む速さ"><button data-r="1">1倍</button><button data-r="1.25">1.25倍</button><button data-r="1.5">1.5倍</button></div></div>
   <div id="rp-body" aria-live="polite"></div>
   <p class="note" style="margin-top:14px">市場の動きをまとめたものです。投資助言ではありません。</p>
 </section>
@@ -629,29 +640,59 @@ function mdHTML(src){
   }
   return h;
 }
-async function renderRep(sel){
+const RFILES=[['us','reports.json'],['jp','reports_jp.json']],KNAME={us:'米国',jp:'日本'};
+let RK=null,RDATE=null,AURL=null,RATE=1;try{RATE=parseFloat(localStorage.getItem('lr-rate'))||1}catch(e){}
+async function decryptBytes(pkcs8,a,buf){
+  const pk=await crypto.subtle.importKey('pkcs8',pkcs8,{name:'RSA-OAEP',hash:'SHA-256'},false,['decrypt']);
+  const dk=await crypto.subtle.decrypt({name:'RSA-OAEP'},pk,b64d(a.ek));
+  const k=await crypto.subtle.importKey('raw',dk,'AES-GCM',false,['decrypt']);
+  return crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(a.iv),additionalData:enc.encode(a.aad)},k,buf);
+}
+function clearAudio(){const au=$('#rp-audio');try{au.pause()}catch(e){}au.removeAttribute('src');try{au.load()}catch(e){}if(AURL){URL.revokeObjectURL(AURL);AURL=null}$('#rp-au').hidden=true}
+function setRate(r){RATE=r;try{localStorage.setItem('lr-rate',r)}catch(e){}$('#rp-audio').playbackRate=r;$('#rp-audio').defaultPlaybackRate=r;for(const b of document.querySelectorAll('.rp-sp button'))b.setAttribute('aria-pressed',parseFloat(b.dataset.r)===r)}
+async function loadAudio(q,it,title){
+  try{
+    const r=await fetch(it.audio.src+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;
+    const pt=await decryptBytes(PK,it.audio,await r.arrayBuffer());if(q!==RQ)return;
+    AURL=URL.createObjectURL(new Blob([pt],{type:it.audio.type||'audio/mp4'}));
+    const au=$('#rp-audio');au.src=AURL;setRate(RATE);$('#rp-au').hidden=false;
+    if('mediaSession' in navigator)try{navigator.mediaSession.metadata=new MediaMetadata({title,artist:'マーケットボード'})}catch(e){}
+  }catch(e){}
+}
+async function renderRep(sel,kind){
   const q=++RQ,body=$('#rp-body'),se=$('#rp-date'),t=todayJ(),d=sel||t;
+  clearAudio();
   if(!R){body.innerHTML='<p class="rp-empty">読み込み中…</p>';
-    try{const r=await fetch('reports.json?t='+Date.now(),{cache:'no-store'});R=r.ok?await r.json():{items:[]}}
+    try{const rs=await Promise.all(RFILES.map(([k,f])=>fetch(f+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null)));
+      R={items:[],kid:{}};rs.forEach((x,i)=>{if(x){R.items.push(...(x.items||[]));R.kid[RFILES[i][0]]=x.kid}})}
     catch(e){if(q===RQ)body.innerHTML='<p class="rp-empty">レポートを読み込めませんでした。少し待ってから開き直してください</p>';return}
     if(q!==RQ)return}
-  const its=(R.items||[]),dates=[...new Set(its.map(x=>x.date))].sort().reverse();
+  const its=R.items,dates=[...new Set(its.map(x=>x.date))].sort().reverse();
   const opts=[...new Set([t,...dates])].sort().reverse();
   se.innerHTML=opts.map(x=>`<option value="${esc(x)}">${esc(dlabel(x))}${x===t?' 今日':''}</option>`).join('');se.value=d;
-  const mine=its.filter(x=>x.date===d);
-  if(!mine.length){body.innerHTML=`<p class="rp-empty">${d===t?'今日':esc(dlabel(d))}のレポートはまだありません。${dates.length?'過去の分は上の日付から選べます。':''}</p>`;return}
-  if(R.kid&&K&&R.kid!==K.pub.slice(-16)){body.innerHTML='<p class="rp-empty">レポートを開けませんでした（鍵が新しくなった直後です。少し待ってから開き直してください）</p>';return}
+  const mine=its.filter(x=>x.date===d),has=new Set(mine.map(x=>x.kind));
+  // 種類：選んだもの，なければその日にあるうち遅い方（日本市場は夕方なので先に見る）
+  const k=kind||(d===RDATE&&RK)||(has.has('jp')?'jp':'us');RK=k;RDATE=d;
+  for(const b of document.querySelectorAll('.rk button')){b.setAttribute('aria-selected',b.dataset.k===k);b.classList.toggle('none',!has.has(b.dataset.k))}
+  const it=mine.find(x=>x.kind===k);
+  const when=d===t?'今日':esc(dlabel(d));
+  if(!it){body.innerHTML=`<p class="rp-empty">${when}の${KNAME[k]||''}のレポートはまだありません。${mine.length?`${esc(KNAME[[...has][0]]||'')}のレポートは上の切り替えで読めます。`:dates.length?'過去の分は上の日付から選べます。':''}</p>`;return}
+  if(K&&R.kid[k]&&R.kid[k]!==K.pub.slice(-16)){body.innerHTML='<p class="rp-empty">レポートを開けませんでした（鍵が新しくなった直後です。少し待ってから開き直してください）</p>';return}
   body.innerHTML='<p class="rp-empty">開いています…</p>';
-  try{const xs=await Promise.all(mine.map(x=>decrypt(PK,x)));if(q!==RQ)return;body.innerHTML=xs.map(x=>`<article class="md">${mdHTML(x.md)}</article>`).join('')}
+  try{const x=await decrypt(PK,it);if(q!==RQ)return;body.innerHTML=`<article class="md">${mdHTML(x.md)}</article>`;
+    if(it.audio)loadAudio(q,it,x.title||'レポート')}
   catch(e){if(q===RQ)body.innerHTML='<p class="rp-empty">このレポートを開けませんでした</p>'}
 }
 function applyPg(){
   document.body.classList.toggle('rp',PG==='rep');
   for(const b of document.querySelectorAll('.pg button'))b.setAttribute('aria-selected',b.dataset.p===PG);
-  if(PG==='rep'&&X&&PK)renderRep();
+  const au=$('#rp-audio');
+  if(PG==='rep'&&X&&PK&&!(AURL&&!au.paused))renderRep(); // 聞いている途中なら，そのまま（騰落率を見ながら聞ける）
 }
 for(const b of document.querySelectorAll('.pg button'))b.onclick=()=>{PG=b.dataset.p;try{localStorage.setItem('lr-pg',PG)}catch(e){}applyPg();scrollTo(0,0)};
 $('#rp-date').onchange=e=>renderRep(e.target.value);
+for(const b of document.querySelectorAll('.rk button'))b.onclick=()=>renderRep($('#rp-date').value||null,b.dataset.k);
+for(const b of document.querySelectorAll('.rp-sp button'))b.onclick=()=>setRate(parseFloat(b.dataset.r));
 applyPg();
 function applyMk(){
   for(const b of document.querySelectorAll('.mkt button'))b.setAttribute('aria-selected',b.dataset.m===MK);

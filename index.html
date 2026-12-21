@@ -24,7 +24,7 @@ button{cursor:pointer}
 <body>
 
 <style>
-header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:18px 0 10px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:8px 0 10px}
 h1{margin:0;font:500 clamp(28px,7vw,44px)/1.05 "Space Grotesk","Noto Sans JP",sans-serif;letter-spacing:-.01em}
 .asof{color:var(--mu);font-size:13px;margin-top:6px}
 .tools{display:flex;gap:8px;flex-wrap:wrap}
@@ -33,14 +33,14 @@ h1{margin:0;font:500 clamp(28px,7vw,44px)/1.05 "Space Grotesk","Noto Sans JP",sa
 .legend{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:12px;color:var(--mu);padding-bottom:8px}
 .sw{display:inline-flex;gap:2px}.sw i{width:16px;height:12px;border-radius:3px;display:inline-block}
 .note{font-size:12px;color:var(--mu)}
-.ttl{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap}
-.pg{display:inline-flex;gap:4px}
-.pg button{border:0;border-bottom:2px solid transparent;background:none;color:var(--mu);font:600 15px/1 inherit;padding:8px 4px;min-height:36px}
-.pg button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
-body.rp .w>:not(header):not(#rp):not(#lock):not(#sheet){display:none!important}
-body.rp header .mkt,body.rp header .tools,body.rp #asof{display:none!important}
+.top{padding-top:18px}
+.pg{display:grid;grid-template-columns:1fr 1fr;margin:14px 0 2px;border:1.5px solid var(--ink);border-radius:12px;overflow:hidden}
+.pg button{border:0;background:var(--band);color:var(--mu);font:700 17px/1.2 inherit;padding:12px 8px;min-height:50px}
+.pg button+button{border-left:1.5px solid var(--ink)}
+.pg button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+body.rp .w>:not(.top):not(.pg):not(#rp):not(#lock):not(#sheet){display:none!important}
 body:not(.rp) #rp{display:none}
-#rp{max-width:780px;padding-top:6px}
+#rp{max-width:780px;padding-top:12px}
 .rp-bar{display:flex;align-items:center;gap:8px;padding:6px 0 14px;border-bottom:1px solid var(--ln)}
 .rp-bar label{font-size:13px;color:var(--mu)}
 .rp-bar select{min-height:40px;padding:6px 10px;border-radius:10px;border:1px solid var(--ln);background:var(--sf)}
@@ -64,8 +64,10 @@ body:not(.rp) #rp{display:none}
 .md th{color:var(--mu);font-weight:600}
 </style>
 <div class="w">
+<div class="top"><h1>マーケットボード</h1></div>
+<div class="pg" role="tablist" aria-label="ページ"><button role="tab" data-p="board">騰落率</button><button role="tab" data-p="rep">レポート</button></div>
 <header>
-  <div><div class="ttl"><h1>マーケットボード</h1><div class="pg" role="tablist" aria-label="ページ"><button role="tab" data-p="board">騰落率</button><button role="tab" data-p="rep">レポート</button></div></div><div class="mkt" role="tablist" aria-label="市場"><button role="tab" data-m="jp">東京</button><button role="tab" data-m="us">ニューヨーク</button></div><div class="mkt vw" id="vw" role="tablist" aria-label="画面"><button role="tab" data-v="growth">モメンタム</button><button role="tab" data-v="macro">景気・マクロ</button></div><div class="asof" id="asof">データを読み込み中…</div></div>
+  <div><div class="mkt" role="tablist" aria-label="市場"><button role="tab" data-m="jp">東京</button><button role="tab" data-m="us">ニューヨーク</button></div><div class="mkt vw" id="vw" role="tablist" aria-label="画面"><button role="tab" data-v="growth">モメンタム</button><button role="tab" data-v="macro">景気・マクロ</button></div><div class="asof" id="asof">データを読み込み中…</div></div>
   <div class="tools"><button class="btn" id="lonly-btn" aria-pressed="false">レイヤーだけ</button><a class="btn" href="#heat" style="text-decoration:none;color:inherit;display:inline-flex;align-items:center">資金の流れ ↓</a></div>
 </header>
 <section id="rp" aria-label="レポート">

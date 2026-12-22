@@ -108,7 +108,9 @@ body:not(.rp) #rp{display:none}
 .sum .row{padding:3px 0}
 .sum a{color:inherit;text-decoration:none;font-weight:600}
 .sum a:hover{text-decoration:underline}
-.rank .rk-t{margin:2px 0 2px;font:600 15px/1.4 "Noto Sans JP",sans-serif}
+.rank{margin-top:22px}
+.rank .rk-t{margin:2px 0 6px;padding:2px 0 2px 10px;border-left:5px solid var(--r3);font:700 20px/1.35 "Noto Sans JP",sans-serif}
+.rank .rk-t small{display:block;font-size:12px;font-weight:400;color:var(--mu)}
 .rank .nm2{display:flex;gap:6px;align-items:baseline;min-width:0}
 .rank .nm2 i{font-style:normal;color:var(--mu);font-size:12px;font-variant-numeric:tabular-nums;min-width:1.6em;text-align:right}
 .rank .nm2 b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -118,7 +120,7 @@ body:not(.rp) #rp{display:none}
 .rank .x.hot{font-weight:700;color:var(--r4)}
 .rank .sth{color:#fff;background:var(--r3);border-radius:4px;padding:0 4px;font-size:11px;font-weight:600}
 .rk-more{margin-top:6px;min-height:36px;font-size:13px}
-.rank .rk-s{margin:14px 0 2px;padding-top:10px;border-top:1px solid var(--ln);font-size:14px;font-weight:600;display:flex;gap:8px;align-items:baseline}
+.rank .rk-s{margin:16px 0 2px;padding-top:12px;border-top:1px solid var(--ln);font-size:16px;font-weight:700;display:flex;gap:8px;align-items:baseline}
 .rank .rk-s:first-child{margin-top:4px;padding-top:0;border-top:0}
 .rank .rk-s small{color:var(--mu);font-weight:400;font-size:12px}
 #rank-box{scroll-margin-top:8px}
@@ -218,7 +220,7 @@ details.info p{margin:4px 0}
 </style>
 <section class="heat" id="heat" aria-label="資金の流れ"></section>
 <section class="sum rank" id="rank-box" hidden aria-label="売買代金ランキング">
-  <h3 class="rk-t" id="rank-t">売買代金ランキング</h3>
+  <h2 class="rk-t" id="rank-t">売買代金ランキング</h2>
   <div id="rank"></div>
 </section>
 
@@ -311,7 +313,7 @@ function renderRank(){
   nb.innerHTML=parts.length?`<b>売買代金ランキングの新顔</b>（${pmd}のランキングになかった銘柄）<br>${parts.join('<br>')}<br><a href="#rank-box">ランキングを見る ↓</a>`:'';
   nb.hidden=!parts.length;
   const md=rk.asof.slice(5).replace('-','/').replace(/^0/,'').replace('/0','/');
-  $('#rank-t').textContent=`売買代金ランキング（${md}の大引けまで）`;
+  $('#rank-t').innerHTML=`売買代金ランキング<small>${md}の大引けまで（J-Quants）</small>`;
   const hd='<div class="row hd" style="position:static;background:none"><span>銘柄</span><span>売買代金</span><span>1日</span><span>20日比</span></div>';
   const blk=(t,list,n)=>list&&list.length?`<div class="rk-s">${t}<small>${list.length}位まで</small></div>${hd}${rankRows(list,n)}`:'';
   $('#rank').innerHTML=blk('全体（プライム・スタンダード・グロース）',rk.all,nw.all)+blk('スタンダード',rk.S,nw.S)+blk('グロース',rk.G,nw.G);

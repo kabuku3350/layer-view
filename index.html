@@ -334,7 +334,10 @@ function renderNk(){
   const md=d.slice(5).replace('-','/').replace(/^0/,'').replace('/0','/');
   const f=v=>v.toLocaleString('ja-JP',{minimumFractionDigits:2,maximumFractionDigits:2});
   let g='';
-  if(NKO)g=`<div class="nkch"><div class="nkcap">日足（ローソク足）：日経225連動ETF（1321）の値動き．日経平均とほぼ同じ形で，値はETFの価格．線は5・25・75日の移動平均</div>${chartHTML('1321')}</div>`;
+  if(NKO){const O=nk.ohlc||[];
+    if(O.length>=5){const hh={d:O.map(r=>+r[0].slice(2).replace(/-/g,'')),o:O.map(r=>r[1]),h:O.map(r=>r[2]),l:O.map(r=>r[3]),c:O.map(r=>r[4]),v:O.map(()=>0)};
+      g=`<div class="nkch"><div class="nkcap">日経平均の日足（日経平均プロフィル）．線は5・25・75日の移動平均</div>${chartHTML('日経平均',hh)}</div>`}
+    else g=`<div class="nkch"><div class="nkcap">日経平均の日足は，次の夜の分析のあとから表示されます</div></div>`}
   el.innerHTML=`<button data-a="nk" aria-expanded="${NKO}"><b>日経平均</b><span class="v">${f(c)}</span><span class="${ch>0?'u':ch<0?'d':''}">${ch>0?'+':ch<0?'−':'±'}${f(Math.abs(ch))}（${pc>0?'+':pc<0?'−':'±'}${Math.abs(pc).toFixed(2)}%）</span><small>${md} 終値</small></button>${g}`;
   el.hidden=false;
 }
@@ -509,8 +512,8 @@ function layHTML(s,l,li,f){
 }
 /* ---------- チャート（直近120営業日，ローソク足＋5・25・75日線＋出来高） ---------- */
 const MAS=[[5,'#d08700'],[25,'#2a9d5c'],[75,'#7b4fc9']],SHOW=120;
-function chartHTML(code){
-  const h=H[code],tv=`https://jp.tradingview.com/chart/?symbol=${encodeURIComponent(MK==='us'?code:'TSE:'+code)}`;
+function chartHTML(code,hh){
+  const h=hh||H[code],tv=`https://jp.tradingview.com/chart/?symbol=${encodeURIComponent(code==='日経平均'?'TVC:NI225':MK==='us'?code:'TSE:'+code)}`;
   const link=`<a href="${tv}" target="_blank" rel="noopener">TradingViewで開く</a>`;
   if(!h||!h.c||h.c.length<5)return`<div class="nochart">チャートは次の更新から表示されます　${link}</div>`;
   const n=h.c.length,st=Math.max(0,n-SHOW),m=n-st;

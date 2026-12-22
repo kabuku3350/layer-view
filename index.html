@@ -35,7 +35,7 @@ h1{margin:0;font:500 clamp(28px,7vw,44px)/1.05 "Space Grotesk","Noto Sans JP",sa
 .note{font-size:12px;color:var(--mu)}
 .nk{margin-top:8px}
 .nk[hidden]{display:none}
-.nk button{border:1px solid var(--ln);background:var(--sf);border-radius:10px;padding:6px 12px;min-height:40px;display:inline-flex;gap:10px;align-items:baseline;font-variant-numeric:tabular-nums}
+.nk button{border:1px solid var(--ln);background:var(--sf);border-radius:10px;padding:6px 12px;min-height:40px;display:flex;width:fit-content;margin-top:4px;gap:10px;align-items:baseline;font-variant-numeric:tabular-nums}
 .nk button b{font-size:13px;font-weight:600;color:var(--mu)}
 .nk .v{font-size:20px;font-weight:700}
 .nk .u{color:var(--r4);font-weight:700}.nk .d{color:var(--b4);font-weight:700}
@@ -326,20 +326,24 @@ function rankRows(list,nw){
     const op=ROP.has(c);
     return`<div class="row"><span class="nm2" data-a="rtog" data-k="${esc(c)}" role="button" tabindex="0" aria-expanded="${op}"><i>${i+1}</i><b>${esc(nm)}</b>${isn?'<span class="nw">新</span>':''}<small>${mk?`<span class="mk mk-${esc(mk)}">${esc(mk)}</span>`:''}${esc(c)}${st===2?' <span class="sth">S高</span>':st===1?' <span class="sth" style="background:var(--r2);color:var(--ink)">S高タッチ</span>':''}</small></span><span class="va">${oku(va)}</span>${cell(r1,1)}<span class="x${x!=null&&x>=2?' hot':''}">${x==null?'—':x.toFixed(1)+'倍'}</span></div>${op?`<div class="det">${chartHTML(c)}</div>`:''}`}).join('');
 }
-let NKO=false;
+let NKO=false,TPO=false;
+function idxBtn(a,name,op,c,p,md){
+  const f=v=>v.toLocaleString('ja-JP',{minimumFractionDigits:2,maximumFractionDigits:2}),ch=c-p,pc=ch/p*100;
+  return`<button data-a="${a}" aria-expanded="${op}"><b>${name}</b><span class="v">${f(c)}</span><span class="${ch>0?'u':ch<0?'d':''}">${ch>0?'+':ch<0?'−':'±'}${f(Math.abs(ch))}（${pc>0?'+':pc<0?'−':'±'}${Math.abs(pc).toFixed(2)}%）</span><small>${md} 終値</small></button>`}
+function ohlcChart(O,name,src,wait){
+  if(!O||O.length<5)return`<div class="nkch"><div class="nkcap">${name}の日足は，${wait}</div></div>`;
+  const hh={d:O.map(r=>+r[0].slice(2).replace(/-/g,'')),o:O.map(r=>r[1]),h:O.map(r=>r[2]),l:O.map(r=>r[3]),c:O.map(r=>r[4]),v:O.map(()=>0)};
+  return`<div class="nkch"><div class="nkcap">${name}の日足（${src}）．線は5・25・75日の移動平均</div>${chartHTML(name,hh)}</div>`}
+const mdOf=d=>d.slice(5).replace('-','/').replace(/^0/,'').replace('/0','/');
 function renderNk(){
-  const el=$('#nk'),nk=X&&X.nk;
-  if(!nk||!nk.series||nk.series.length<2||MK!=='jp'){el.hidden=true;return}
-  const S=nk.series,n=S.length,[d,c]=S[n-1],p=S[n-2][1],ch=c-p,pc=ch/p*100;
-  const md=d.slice(5).replace('-','/').replace(/^0/,'').replace('/0','/');
-  const f=v=>v.toLocaleString('ja-JP',{minimumFractionDigits:2,maximumFractionDigits:2});
-  let g='';
-  if(NKO){const O=nk.ohlc||[];
-    if(O.length>=5){const hh={d:O.map(r=>+r[0].slice(2).replace(/-/g,'')),o:O.map(r=>r[1]),h:O.map(r=>r[2]),l:O.map(r=>r[3]),c:O.map(r=>r[4]),v:O.map(()=>0)};
-      g=`<div class="nkch"><div class="nkcap">日経平均の日足（日経平均プロフィル）．線は5・25・75日の移動平均</div>${chartHTML('日経平均',hh)}</div>`}
-    else g=`<div class="nkch"><div class="nkcap">日経平均の日足は，次の夜の分析のあとから表示されます</div></div>`}
-  el.innerHTML=`<button data-a="nk" aria-expanded="${NKO}"><b>日経平均</b><span class="v">${f(c)}</span><span class="${ch>0?'u':ch<0?'d':''}">${ch>0?'+':ch<0?'−':'±'}${f(Math.abs(ch))}（${pc>0?'+':pc<0?'−':'±'}${Math.abs(pc).toFixed(2)}%）</span><small>${md} 終値</small></button>${g}`;
-  el.hidden=false;
+  const el=$('#nk'),nk=X&&X.nk,tp=X&&X.tp;let h='';
+  if(MK==='jp'&&nk&&nk.series&&nk.series.length>=2){const S=nk.series,n=S.length;
+    h+=idxBtn('nk','日経平均',NKO,S[n-1][1],S[n-2][1],mdOf(S[n-1][0]));
+    if(NKO)h+=ohlcChart(nk.ohlc,'日経平均','日経平均プロフィル','次の夜の分析のあとから表示されます')}
+  if(MK==='jp'&&tp&&tp.ohlc&&tp.ohlc.length>=2){const O=tp.ohlc,n=O.length;
+    h+=idxBtn('tp','TOPIX',TPO,O[n-1][4],O[n-2][4],mdOf(O[n-1][0]));
+    if(TPO)h+=ohlcChart(O,'TOPIX','J-Quants','')}
+  el.innerHTML=h;el.hidden=!h;
 }
 function renderRank(){
   const el=$('#rank-box'),rk=X&&X.rank,show=!!(rk&&rk.all&&MK==='jp'&&VW==='growth');
@@ -513,7 +517,7 @@ function layHTML(s,l,li,f){
 /* ---------- チャート（直近120営業日，ローソク足＋5・25・75日線＋出来高） ---------- */
 const MAS=[[5,'#d08700'],[25,'#2a9d5c'],[75,'#7b4fc9']],SHOW=120;
 function chartHTML(code,hh){
-  const h=hh||H[code],tv=`https://jp.tradingview.com/chart/?symbol=${encodeURIComponent(code==='日経平均'?'TVC:NI225':MK==='us'?code:'TSE:'+code)}`;
+  const h=hh||H[code],tv=`https://jp.tradingview.com/chart/?symbol=${encodeURIComponent(code==='日経平均'?'TVC:NI225':code==='TOPIX'?'TSE:TOPIX':MK==='us'?code:'TSE:'+code)}`;
   const link=`<a href="${tv}" target="_blank" rel="noopener">TradingViewで開く</a>`;
   if(!h||!h.c||h.c.length<5)return`<div class="nochart">チャートは次の更新から表示されます　${link}</div>`;
   const n=h.c.length,st=Math.max(0,n-SHOW),m=n-st;
@@ -649,6 +653,7 @@ async function act(b){
   if(a==='tog'){const k=b.dataset.k;open.has(k)?open.delete(k):open.add(k);render();return}
   if(a==='rtog'){const k=b.dataset.k;ROP.has(k)?ROP.delete(k):ROP.add(k);renderRank();return}
   if(a==='nk'){NKO=!NKO;renderNk();return}
+  if(a==='tp'){TPO=!TPO;renderNk();return}
   if(a==='fold'){fold.has(s)?fold.delete(s):fold.add(s);for(const k of [...lopen])if(k.startsWith(s+'/'))lopen.delete(k);try{localStorage.setItem('lr-fold',JSON.stringify([...fold]))}catch(e){}render();return}
   if(!sec&&a!=='add-sec')return;
   const after=sec?strip(sec):null;

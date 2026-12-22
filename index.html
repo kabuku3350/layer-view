@@ -212,6 +212,7 @@ details.info p{margin:4px 0}
 <div id="secs"></div>
 <div class="ed" id="add-sec-box" hidden style="margin-top:12px"><button id="add-sec">＋ セクターを追加</button></div>
 <style>
+.nkch{margin-top:6px;max-width:640px}.nkcap{font-size:11.5px;color:var(--mu);margin:0 0 4px;line-height:1.5}
 .heat{margin-top:22px;max-width:640px}
 .heat h2{font-size:15px;margin:0 0 2px}
 .heat .note{font-size:11.5px;color:var(--mu);margin:0 0 8px}
@@ -333,8 +334,7 @@ function renderNk(){
   const md=d.slice(5).replace('-','/').replace(/^0/,'').replace('/0','/');
   const f=v=>v.toLocaleString('ja-JP',{minimumFractionDigits:2,maximumFractionDigits:2});
   let g='';
-  if(NKO){const W=400,H=120,P=6,vs=S.map(x=>x[1]),lo=Math.min(...vs),hi=Math.max(...vs),Xp=i=>P+i*(W-2*P)/(n-1),Yp=v=>P+(hi-v)/((hi-lo)||1)*(H-2*P-14);
-    g=`<div class="ch"><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="日経平均の終値の推移"><polyline fill="none" stroke="var(--ink)" stroke-width="1.6" points="${S.map((x,i)=>Xp(i).toFixed(1)+','+Yp(x[1]).toFixed(1)).join(' ')}"/><text x="${P}" y="${H-2}" font-size="10" fill="var(--mu)">${S[0][0].slice(5).replace('-','/')}</text><text x="${W-P}" y="${H-2}" font-size="10" fill="var(--mu)" text-anchor="end">${md}</text><text x="${W-P}" y="12" font-size="10" fill="var(--mu)" text-anchor="end">高 ${f(hi)}</text><text x="${W-P}" y="${H-18}" font-size="10" fill="var(--mu)" text-anchor="end">安 ${f(lo)}</text></svg><div class="note">終値（日経平均プロフィル），直近${n}営業日</div></div>`}
+  if(NKO)g=`<div class="nkch"><div class="nkcap">日足（ローソク足）：日経225連動ETF（1321）の値動き．日経平均とほぼ同じ形で，値はETFの価格．線は5・25・75日の移動平均</div>${chartHTML('1321')}</div>`;
   el.innerHTML=`<button data-a="nk" aria-expanded="${NKO}"><b>日経平均</b><span class="v">${f(c)}</span><span class="${ch>0?'u':ch<0?'d':''}">${ch>0?'+':ch<0?'−':'±'}${f(Math.abs(ch))}（${pc>0?'+':pc<0?'−':'±'}${Math.abs(pc).toFixed(2)}%）</span><small>${md} 終値</small></button>${g}`;
   el.hidden=false;
 }

@@ -40,6 +40,8 @@ h1{margin:0;font:500 clamp(28px,7vw,44px)/1.05 "Space Grotesk","Noto Sans JP",sa
 .nk .v{font-size:20px;font-weight:700}
 .nk .u{color:var(--r4);font-weight:700}.nk .d{color:var(--b4);font-weight:700}
 .nk small{color:var(--mu);font-size:12px}
+.nk a.nkl{border:1px solid var(--ln);background:var(--sf);border-radius:10px;padding:6px 12px;min-height:40px;display:flex;width:fit-content;margin-top:4px;gap:10px;align-items:baseline;font-variant-numeric:tabular-nums;color:inherit;text-decoration:none}
+.nk a.nkl b{font-size:13px;font-weight:600;color:var(--mu)}
 .nk .ch{margin-top:6px;max-width:420px}
 .top{padding-top:18px}
 .pg{display:grid;grid-template-columns:1fr 1fr;margin:14px 0 2px;border:1.5px solid var(--ink);border-radius:12px;overflow:hidden}
@@ -335,8 +337,27 @@ function ohlcChart(O,name,src,wait){
   const hh={d:O.map(r=>+r[0].slice(2).replace(/-/g,'')),o:O.map(r=>r[1]),h:O.map(r=>r[2]),l:O.map(r=>r[3]),c:O.map(r=>r[4]),v:O.map(()=>0)};
   return`<div class="nkch"><div class="nkcap">${name}の日足（${src}）．線は5・25・75日の移動平均</div>${chartHTML(name,hh)}</div>`}
 const mdOf=d=>d.slice(5).replace('-','/').replace(/^0/,'').replace('/0','/');
+// ニューヨークの3指数：朝の米国レポートの「主要指数」の表から終値と前日比を出し，押すとTradingViewのチャートのページを開く（データは取りに行かない．12/22）
+let USIDX;
+const USI=[['ダウ',/^(ダウ|NYダウ|Dow)/i,'TVC:DJI'],['ナスダック',/^(NASDAQ|ナスダック)(総合)?$/i,'NASDAQ:IXIC'],['S&P500',/^S&P\s*500$/i,'SP:SPX']];
+async function loadUsIdx(){
+  if(USIDX!==undefined||!PK)return;USIDX=null;
+  try{const r=await fetch('reports.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
+    const it=(j.items||[]).filter(x=>x.kind==='us').sort((a,b)=>a.date<b.date?1:-1)[0];if(!it)return;
+    const x=await decrypt(PK,it),rows=[];
+    for(const l of x.md.split('\n')){const c=l.trim().replace(/^\||\|$/g,'').split('|').map(v=>v.trim().replace(/\*\*/g,''));if(c.length<4)continue;
+      const k=USI.findIndex(u=>u[1].test(c[0]));if(k>=0&&!rows[k])rows[k]={nm:USI[k][0],sym:USI[k][2],c:c[1],ch:c[2],pc:c[3]}}
+    if(rows.filter(Boolean).length)USIDX={date:it.date,rows};
+  }catch(e){}
+  if(MK==='us')renderNk();
+}
+function usIdxHTML(){
+  if(!USIDX)return'';const md=mdOf(USIDX.date);
+  return USIDX.rows.filter(Boolean).map(r=>{const up=/^[+＋]/.test(r.ch),dn=/^[-−－▲]/.test(r.ch);
+    return`<a class="nkl" href="https://jp.tradingview.com/chart/?symbol=${encodeURIComponent(r.sym)}" target="_blank" rel="noopener"><b>${esc(r.nm)}</b><span class="v">${esc(r.c)}</span><span class="${up?'u':dn?'d':''}">${esc(r.ch)}（${esc(r.pc)}）</span><small>${md}朝のレポートより ↗</small></a>`}).join('')}
 function renderNk(){
   const el=$('#nk'),nk=X&&X.nk,tp=X&&X.tp;let h='';
+  if(MK==='us'){loadUsIdx();h=usIdxHTML();el.innerHTML=h;el.hidden=!h;return}
   if(MK==='jp'&&nk&&nk.series&&nk.series.length>=2){const S=nk.series,n=S.length;
     h+=idxBtn('nk','日経平均',NKO,S[n-1][1],S[n-2][1],mdOf(S[n-1][0]));
     if(NKO)h+=ohlcChart(nk.ohlc,'日経平均','日経平均プロフィル','次の夜の分析のあとから表示されます')}

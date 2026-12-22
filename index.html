@@ -86,6 +86,7 @@ body:not(.rp) #rp{display:none}
   <div id="rp-body" aria-live="polite"></div>
   <p class="note" style="margin-top:14px">市場の動きをまとめたものです。投資助言ではありません。</p>
 </section>
+<div class="rk-new" id="rank-new" hidden></div>
 <div class="legend">
   <span>上昇</span><span class="sw"><i style="background:var(--r1)"></i><i style="background:var(--r2)"></i><i style="background:var(--r3)"></i><i style="background:var(--r4)"></i></span>
   <span>下落</span><span class="sw"><i style="background:var(--b1)"></i><i style="background:var(--b2)"></i><i style="background:var(--b3)"></i><i style="background:var(--b4)"></i></span>
@@ -121,6 +122,11 @@ body:not(.rp) #rp{display:none}
 .rank .rk-s:first-child{margin-top:4px;padding-top:0;border-top:0}
 .rank .rk-s small{color:var(--mu);font-weight:400;font-size:12px}
 #rank-box{scroll-margin-top:8px}
+.rk-new{border:1px solid var(--r2);background:var(--r1);border-radius:12px;padding:8px 12px;margin:0 0 10px;font-size:13px;line-height:1.6}
+.rk-new[hidden]{display:none}
+.rk-new b{font-weight:700}
+.rk-new a{color:inherit}
+.rank .nw{color:#fff;background:var(--r4);border-radius:4px;padding:0 4px;font-size:11px;font-weight:600;margin-left:4px;flex:none}
 </style>
 <style>
 .vw{margin-left:6px}
@@ -289,19 +295,26 @@ function render(){
 
 // ---- 東京の売買代金ランキング（J-Quants，前の営業日の大引けまで）
 const oku=v=>v==null?'—':v>=10000?(v/10000).toFixed(2)+'兆':Math.round(v).toLocaleString('ja-JP')+'億';
-function rankRows(list){
-  return list.map((r,i)=>{const[c,nm,va,va20,r1,mk,st]=r;const x=va20?va/va20:null;
-    return`<div class="row"><span class="nm2"><i>${i+1}</i><b>${esc(nm)}</b><small>${mk?`<span class="mk mk-${esc(mk)}">${esc(mk)}</span>`:''}${esc(c)}${st===2?' <span class="sth">S高</span>':st===1?' <span class="sth" style="background:var(--r2);color:var(--ink)">S高タッチ</span>':''}</small></span><span class="va">${oku(va)}</span>${cell(r1,1)}<span class="x${x!=null&&x>=2?' hot':''}">${x==null?'—':x.toFixed(1)+'倍'}</span></div>`}).join('');
+function rankRows(list,nw){
+  return list.map((r,i)=>{const[c,nm,va,va20,r1,mk,st]=r;const x=va20?va/va20:null;const isn=nw&&nw.includes(c);
+    return`<div class="row"><span class="nm2"><i>${i+1}</i><b>${esc(nm)}</b>${isn?'<span class="nw">新</span>':''}<small>${mk?`<span class="mk mk-${esc(mk)}">${esc(mk)}</span>`:''}${esc(c)}${st===2?' <span class="sth">S高</span>':st===1?' <span class="sth" style="background:var(--r2);color:var(--ink)">S高タッチ</span>':''}</small></span><span class="va">${oku(va)}</span>${cell(r1,1)}<span class="x${x!=null&&x>=2?' hot':''}">${x==null?'—':x.toFixed(1)+'倍'}</span></div>`}).join('');
 }
 function renderRank(){
   const el=$('#rank-box'),rk=X&&X.rank,show=!!(rk&&rk.all&&MK==='jp'&&VW==='growth');
   $('#rank-link').style.display=show?'inline-flex':'none';
-  if(!show){el.hidden=true;return}
+  const nb=$('#rank-new'),nw=(rk&&rk.new)||{};
+  if(!show){el.hidden=true;nb.hidden=true;return}
+  // 新顔のお知らせ（上の方に出す）
+  const nm=c=>{for(const k of ['all','S','G'])for(const r of rk[k]||[])if(r[0]===c)return r[1];return c};
+  const parts=[['all','全体'],['S','スタンダード'],['G','グロース']].filter(([k])=>(nw[k]||[]).length).map(([k,t])=>`${t}：${nw[k].map(c=>esc(nm(c))).join('，')}`);
+  const pmd=rk.prev?rk.prev.slice(5).replace('-','/').replace(/^0/,'').replace('/0','/'):'';
+  nb.innerHTML=parts.length?`<b>売買代金ランキングの新顔</b>（${pmd}のランキングになかった銘柄）<br>${parts.join('<br>')}<br><a href="#rank-box">ランキングを見る ↓</a>`:'';
+  nb.hidden=!parts.length;
   const md=rk.asof.slice(5).replace('-','/').replace(/^0/,'').replace('/0','/');
   $('#rank-t').textContent=`売買代金ランキング（${md}の大引けまで）`;
   const hd='<div class="row hd" style="position:static;background:none"><span>銘柄</span><span>売買代金</span><span>1日</span><span>20日比</span></div>';
-  const blk=(t,list)=>list&&list.length?`<div class="rk-s">${t}<small>${list.length}位まで</small></div>${hd}${rankRows(list)}`:'';
-  $('#rank').innerHTML=blk('全体（プライム・スタンダード・グロース）',rk.all)+blk('スタンダード',rk.S)+blk('グロース',rk.G);
+  const blk=(t,list,n)=>list&&list.length?`<div class="rk-s">${t}<small>${list.length}位まで</small></div>${hd}${rankRows(list,n)}`:'';
+  $('#rank').innerHTML=blk('全体（プライム・スタンダード・グロース）',rk.all,nw.all)+blk('スタンダード',rk.S,nw.S)+blk('グロース',rk.G,nw.G);
   el.hidden=false;
 }
 

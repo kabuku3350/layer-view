@@ -78,7 +78,7 @@ body:not(.rp) #rp{display:none}
 <div class="pg" role="tablist" aria-label="ページ"><button role="tab" data-p="board">騰落率</button><button role="tab" data-p="rep">レポート</button></div>
 <header>
   <div><div class="mkt" role="tablist" aria-label="市場"><button role="tab" data-m="jp">東京</button><button role="tab" data-m="us">ニューヨーク</button></div><div class="mkt vw" id="vw" role="tablist" aria-label="画面"><button role="tab" data-v="growth">モメンタム</button><button role="tab" data-v="macro">景気・マクロ</button></div><div class="asof" id="asof">データを読み込み中…</div></div>
-  <div class="tools"><button class="btn" id="lonly-btn" aria-pressed="false">レイヤーだけ</button><a class="btn" href="#heat" style="text-decoration:none;color:inherit;display:inline-flex;align-items:center">資金の流れ ↓</a></div>
+  <div class="tools"><button class="btn" id="lonly-btn" aria-pressed="false">レイヤーだけ</button><a class="btn" href="#heat" style="text-decoration:none;color:inherit;display:inline-flex;align-items:center">資金の流れ ↓</a><a class="btn" id="rank-link" href="#rank-box" style="text-decoration:none;color:inherit;display:none;align-items:center">売買代金ランキング ↓</a></div>
 </header>
 <section id="rp" aria-label="レポート">
   <div class="rp-bar"><label for="rp-date">日付</label><select id="rp-date"></select><div class="rk" role="tablist" aria-label="レポートの種類"><button role="tab" data-k="us">米国</button><button role="tab" data-k="jp">日本</button></div></div>
@@ -107,6 +107,20 @@ body:not(.rp) #rp{display:none}
 .sum .row{padding:3px 0}
 .sum a{color:inherit;text-decoration:none;font-weight:600}
 .sum a:hover{text-decoration:underline}
+.rank .rk-t{margin:2px 0 2px;font:600 15px/1.4 "Noto Sans JP",sans-serif}
+.rank .nm2{display:flex;gap:6px;align-items:baseline;min-width:0}
+.rank .nm2 i{font-style:normal;color:var(--mu);font-size:12px;font-variant-numeric:tabular-nums;min-width:1.6em;text-align:right}
+.rank .nm2 b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank .nm2 small{color:var(--mu);font-size:11px}
+.rank .va{font-size:13px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rank .x{font-size:13px;text-align:center;font-variant-numeric:tabular-nums}
+.rank .x.hot{font-weight:700;color:var(--r4)}
+.rank .sth{color:#fff;background:var(--r3);border-radius:4px;padding:0 4px;font-size:11px;font-weight:600}
+.rk-more{margin-top:6px;min-height:36px;font-size:13px}
+.rank .rk-s{margin:14px 0 2px;padding-top:10px;border-top:1px solid var(--ln);font-size:14px;font-weight:600;display:flex;gap:8px;align-items:baseline}
+.rank .rk-s:first-child{margin-top:4px;padding-top:0;border-top:0}
+.rank .rk-s small{color:var(--mu);font-weight:400;font-size:12px}
+#rank-box{scroll-margin-top:8px}
 </style>
 <style>
 .vw{margin-left:6px}
@@ -197,6 +211,10 @@ details.info p{margin:4px 0}
 .hleg i{width:16px;height:10px;border-radius:2px;display:inline-block}
 </style>
 <section class="heat" id="heat" aria-label="資金の流れ"></section>
+<section class="sum rank" id="rank-box" hidden aria-label="売買代金ランキング">
+  <h3 class="rk-t" id="rank-t">売買代金ランキング</h3>
+  <div id="rank"></div>
+</section>
 
 <style>
 #sheet{position:fixed;inset:auto 0 0 0;z-index:20;background:var(--sf);border-top:2px solid var(--ink);box-shadow:0 -6px 24px rgba(0,0,0,.18);padding:14px 14px max(14px,env(safe-area-inset-bottom));max-height:80vh;overflow:auto}
@@ -265,8 +283,28 @@ function render(){
   $('#add-sec-box').hidden=!edit;
   renderHeat();
   renderMacro();
+  renderRank();
   fit();
 }
+
+// ---- 東京の売買代金ランキング（J-Quants，前の営業日の大引けまで）
+const oku=v=>v==null?'—':v>=10000?(v/10000).toFixed(2)+'兆':Math.round(v).toLocaleString('ja-JP')+'億';
+function rankRows(list){
+  return list.map((r,i)=>{const[c,nm,va,va20,r1,mk,st]=r;const x=va20?va/va20:null;
+    return`<div class="row"><span class="nm2"><i>${i+1}</i><b>${esc(nm)}</b><small>${mk?`<span class="mk mk-${esc(mk)}">${esc(mk)}</span>`:''}${esc(c)}${st===2?' <span class="sth">S高</span>':st===1?' <span class="sth" style="background:var(--r2);color:var(--ink)">S高タッチ</span>':''}</small></span><span class="va">${oku(va)}</span>${cell(r1,1)}<span class="x${x!=null&&x>=2?' hot':''}">${x==null?'—':x.toFixed(1)+'倍'}</span></div>`}).join('');
+}
+function renderRank(){
+  const el=$('#rank-box'),rk=X&&X.rank,show=!!(rk&&rk.all&&MK==='jp'&&VW==='growth');
+  $('#rank-link').style.display=show?'inline-flex':'none';
+  if(!show){el.hidden=true;return}
+  const md=rk.asof.slice(5).replace('-','/').replace(/^0/,'').replace('/0','/');
+  $('#rank-t').textContent=`売買代金ランキング（${md}の大引けまで）`;
+  const hd='<div class="row hd" style="position:static;background:none"><span>銘柄</span><span>売買代金</span><span>1日</span><span>20日比</span></div>';
+  const blk=(t,list)=>list&&list.length?`<div class="rk-s">${t}<small>${list.length}位まで</small></div>${hd}${rankRows(list)}`:'';
+  $('#rank').innerHTML=blk('全体（プライム・スタンダード・グロース）',rk.all)+blk('スタンダード',rk.S)+blk('グロース',rk.G);
+  el.hidden=false;
+}
+
 
 // ---- 資金の流れ（ヒートマップ）：各マス＝その日までの5日間の騰落率の，市場（BENCH）との差
 let BENCH='',hclosed=new Set();try{hclosed=new Set(JSON.parse(localStorage.getItem('lr-hclosed')||'[]'))}catch(e){} // 初めは全部開いておき，閉じたものだけ覚える
